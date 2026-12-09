@@ -86,7 +86,11 @@ export function DashboardToastProvider({ children }: { children: ReactNode }) {
         className={`pointer-events-none fixed inset-x-0 z-[60] flex justify-center px-4 transition-[opacity,transform,visibility] duration-300 ease-out motion-reduce:translate-y-0 ${
           visible ? "visible translate-y-0 opacity-100" : "invisible translate-y-3 opacity-0"
         }`}
-        style={{ bottom: "calc(max(env(safe-area-inset-bottom), 12px) + 84px)" }}
+        // Samma bas som spara-raden (form-kit) + bottenmenyns höjd på mobil.
+        style={{
+          bottom:
+            "calc(max(calc(env(safe-area-inset-bottom) - var(--bottom-nav-h)), 12px) + 84px + var(--bottom-nav-h))",
+        }}
       >
         {shown && (
           <div

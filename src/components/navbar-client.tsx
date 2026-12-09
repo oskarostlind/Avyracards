@@ -8,16 +8,9 @@ import { useIsApp } from "@/hooks/useIsApp";
 import { useT } from "@/i18n/client";
 import { SignInButton } from "@/components/sign-in-button";
 import { SignOutButton } from "@/components/sign-out-button";
-import {
-  ShieldCheck,
-  ShoppingBag,
-  LayoutDashboard,
-  BarChart3,
-  Palette,
-  Settings,
-  Menu,
-  X,
-} from "lucide-react";
+import { BottomNav } from "@/components/bottom-nav";
+import { navLinks, isNavLinkActive, isAppAreaPath } from "@/components/nav-links";
+import { ShieldCheck, Menu, X } from "lucide-react";
 
 type NavbarClientProps = {
   isAuthenticated: boolean;
@@ -26,40 +19,7 @@ type NavbarClientProps = {
 
 // Språkväljaren ligger INTE här längre (Oskar 2026-09-25): den finns under
 // Inställningar → Konto (account-form.tsx) och i sidfoten för utloggade.
-// `labelKey` slås upp mot i18n-trädet vid render — namnen får inte vara
-// hårdkodade här eftersom listan renderas i både mobil- och desktopnaven.
-const navLinks = [
-  {
-    labelKey: "nav.dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-    exact: true,
-  },
-  {
-    labelKey: "nav.themes",
-    href: "/profile/themes",
-    icon: Palette,
-    exact: false,
-  },
-  {
-    labelKey: "nav.analytics",
-    href: "/dashboard/analytics",
-    icon: BarChart3,
-    exact: false,
-  },
-  {
-    labelKey: "nav.shop",
-    href: "/order",
-    icon: ShoppingBag,
-    exact: true,
-  },
-  {
-    labelKey: "nav.settings",
-    href: "/profile/settings",
-    icon: Settings,
-    exact: false,
-  },
-];
+// Länklistan delas med bottenmenyn — se nav-links.ts.
 
 export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
   const t = useT();
@@ -80,19 +40,26 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
 
   const closeMenu = () => setIsOpen(false);
 
-  const isLinkActive = (href: string, exact: boolean) => {
-    if (exact) return pathname === href;
-    return pathname.startsWith(href);
-  };
+  const isLinkActive = (href: string, exact: boolean) => isNavLinkActive(pathname, href, exact);
+
+  // Mobil i app-ytan: bottenmeny i stället för hamburgare. Utloggat och på
+  // marknads-/publika sidor är headern oförändrad. (Inga hooks efter
+  // preview-returen ovan — BottomNav har sina egna.)
+  const showBottomNav = isAuthenticated && isAppAreaPath(pathname);
 
   return (
+    <>
+    {/* <header> renderas alltid: appen behöver safe-area-paddingen överst och
+        useHeaderBottom mäter den. Med bottenmenyn krymper den till 0 px på
+        mobilwebben (ingen ram, ingen padding). */}
     <header
-      className={`sticky top-0 z-50 border-b border-nordic-highlight/10 bg-nordic-primary/80 backdrop-blur-md print:hidden ${
-        isApp ? "pt-[max(env(safe-area-inset-top),1rem)]" : ""
-      }`}
+      className={`sticky top-0 z-50 border-nordic-highlight/10 bg-nordic-primary/80 backdrop-blur-md print:hidden ${
+        showBottomNav ? "md:border-b" : "border-b"
+      } ${isApp ? "pt-[max(env(safe-area-inset-top),1rem)]" : ""}`}
     >
-      <div className="mx-auto w-full max-w-7xl px-4 py-3 md:py-4">
+      <div className={`mx-auto w-full max-w-7xl px-4 md:py-4 ${showBottomNav ? "py-0" : "py-3"}`}>
         {/* === MOBILNAV (HEADER) === */}
+        {!showBottomNav && (
         <div className="flex items-center justify-between md:hidden">
           {!isApp && (
             <Link
@@ -115,9 +82,10 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
             {isOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+        )}
 
         {/* === MOBIL MENY (DROPDOWN) === */}
-        {isOpen && (
+        {isOpen && !showBottomNav && (
           <div className="absolute left-0 right-0 top-full border-b border-nordic-highlight/20 bg-[#050505] p-4 shadow-2xl md:hidden animate-in slide-in-from-top-2">
             {isAuthenticated ? (
               <nav className="space-y-2">
@@ -268,5 +236,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
         </div>
       </div>
     </header>
+    {showBottomNav && <BottomNav pathname={pathname} />}
+    </>
   );
 }

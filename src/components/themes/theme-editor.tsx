@@ -830,8 +830,11 @@ export function ThemeEditor({ initialSettings, initialBusinessSettings, userData
 
       <div
         ref={containerRef}
-        className="fixed inset-x-0 bottom-0 z-40 flex flex-col overflow-hidden bg-[#050505] supports-[overflow:clip]:overflow-clip lg:flex-row"
-        style={{ top: headerBottom }}
+        className="fixed inset-x-0 z-40 flex flex-col overflow-hidden bg-[#050505] supports-[overflow:clip]:overflow-clip lg:flex-row"
+        // Slutar ovanför bottenmenyn på mobil (variabeln är 0px annars). Arkets
+        // snappunkter och previewskalan räknas från containerns uppmätta höjd,
+        // så de följer med automatiskt.
+        style={{ top: headerBottom, bottom: "var(--bottom-nav-h)" }}
         // Arket sticker ut under containern när det är nedfällt (transform). Med
         // overflow:hidden kan webbläsaren ändå scrolla containern när något
         // fokuseras (t.ex. ett fält när tangentbordet öppnas) — då hoppar hela
@@ -919,7 +922,8 @@ export function ThemeEditor({ initialSettings, initialBusinessSettings, userData
             <div
               ref={saveBarRef}
               className="absolute inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950 px-4 pt-3"
-              style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
+              // Bottenmenyn tar redan hand om hemindikatorn — då räcker 12 px.
+              style={{ paddingBottom: "max(calc(env(safe-area-inset-bottom) - var(--bottom-nav-h)), 12px)" }}
             >
               {saveBar}
             </div>

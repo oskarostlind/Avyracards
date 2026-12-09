@@ -42,11 +42,12 @@ export const sv = {
 
   nav: {
     dashboard: "Dashboard",
-    themes: "Teman",
+    themes: "Design",
     analytics: "Statistik",
     shop: "Shop",
     settings: "Inställningar",
     menu: "Meny",
+    mainMenu: "Huvudmeny",
     openMenu: "Öppna meny",
     closeMenu: "Stäng meny",
     adminPanel: "Adminpanel",

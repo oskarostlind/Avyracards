@@ -98,7 +98,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 till länkens mål när iOS öppnar appen i stället för Safari. */}
             <UniversalLinkHandler />
             <AndroidShell />
-            <div className="flex min-h-screen flex-col print:min-h-0 print:block">
+            {/* pb = bottenmenyns höjd på mobil (0 annars). Ligger på omslaget och
+                inte på <main> så att även sidfoten hamnar ovanför menyn. */}
+            <div className="flex min-h-screen flex-col pb-[var(--bottom-nav-h)] print:min-h-0 print:block print:pb-0">
               <Navbar />
               <main className="flex-1">{children}</main>
               <Footer />

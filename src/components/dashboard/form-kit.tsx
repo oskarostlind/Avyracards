@@ -88,10 +88,13 @@ export function SaveBar({
       {/* Plats så att sista fältet inte hamnar under den fasta raden på mobil. */}
       {visible && <div className="h-24 sm:hidden" aria-hidden />}
       <div
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 px-4 pt-3 backdrop-blur-xl transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none sm:sticky sm:bottom-4 sm:mt-2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 ${
+        // Bottenmenyn syns upp till md (alltså även i sm-läget) — därför läggs
+        // dess höjd på både den fasta och den klistrade positionen.
+        className={`fixed inset-x-0 bottom-[var(--bottom-nav-h)] z-40 border-t border-white/10 bg-slate-950/95 px-4 pt-3 backdrop-blur-xl transition-[transform,opacity,visibility] duration-300 ease-out motion-reduce:transition-none sm:sticky sm:bottom-[calc(1rem+var(--bottom-nav-h))] sm:mt-2 sm:rounded-2xl sm:border sm:px-4 sm:pb-3 ${
           visible ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-full opacity-0 sm:hidden"
         }`}
-        style={{ paddingBottom: "max(env(safe-area-inset-bottom), 12px)" }}
+        // Ovanför bottenmenyn behövs ingen safe-area-luft (menyn har den).
+        style={{ paddingBottom: "max(calc(env(safe-area-inset-bottom) - var(--bottom-nav-h)), 12px)" }}
       >
         <div className="mx-auto flex max-w-6xl items-center gap-3">
           <p className="hidden min-w-0 flex-1 truncate text-sm text-nordic-highlight sm:block">{hint}</p>

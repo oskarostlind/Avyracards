@@ -44,11 +44,12 @@ export const en: Messages = {
 
   nav: {
     dashboard: "Dashboard",
-    themes: "Themes",
+    themes: "Design",
     analytics: "Analytics",
     shop: "Shop",
     settings: "Settings",
     menu: "Menu",
+    mainMenu: "Main menu",
     openMenu: "Open menu",
     closeMenu: "Close menu",
     adminPanel: "Admin panel",

@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ShieldCheck } from "lucide-react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
@@ -9,6 +11,7 @@ import { AccountForm } from "@/components/profile/account-form";
 import { BillingView } from "@/components/profile/billing-view";
 import { CardsView } from "@/components/profile/cards-view";
 import { NotificationsForm } from "@/components/profile/notifications-form";
+import { SignOutButton } from "@/components/sign-out-button";
 import { getT } from "@/i18n/server";
 
 type PageProps = {
@@ -92,6 +95,8 @@ export default async function ProfileSettingsPage({ searchParams }: PageProps) {
 
   const view = typeof searchParams.view === "string" ? searchParams.view : "account";
   const hasPassword = !!user.passwordHash;
+  // Samma rollkälla som navbar.tsx (JWT-sessionen).
+  const isAdmin = session.user.role === "ADMIN";
 
   return (
     <div className="min-h-screen bg-slate-950 relative overflow-hidden">
@@ -142,6 +147,22 @@ export default async function ProfileSettingsPage({ searchParams }: PageProps) {
             <CardsView cards={user.cards} />
           )}
         </div>
+
+        {/* Mobil: hamburgaren är ersatt av bottenmenyn i app-ytan, så utloggning
+            och adminlänken behöver ett hem här. Desktop har dem i toppnaven. */}
+        <section className="mt-8 flex flex-col gap-4 rounded-2xl border border-nordic-highlight/40 bg-slate-900/50 p-6 md:hidden">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              className="flex items-center gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-400 hover:bg-red-500/20"
+            >
+              <ShieldCheck size={18} /> {t("nav.adminPanel")}
+            </Link>
+          )}
+          <div>
+            <SignOutButton />
+          </div>
+        </section>
       </div>
     </div>
   );
