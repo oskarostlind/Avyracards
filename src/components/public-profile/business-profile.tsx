@@ -152,8 +152,8 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
                 
                 <div className="space-y-1">
                    <DisplayName name={displayName} effect={nameEffect} accent={settings.accentColor} textColor={settings.textColor} className="text-2xl sm:text-3xl font-bold" style={hasCustomTheme ? getHeadingFontStyle(settings.headingFont, settings.font) : undefined} />
-                   {/* Limited edition: ägaren visar alltid sitt löpnummer. */}
-                   <FounderBadge collectibles={data.collectibles} className="pb-1" />
+                   {/* Limited edition: löpnumret visas bara när Founders-ramen används. */}
+                   {frameStyle === "founders" && <FounderBadge collectibles={data.collectibles} className="pb-1" />}
                    <div className={`flex flex-wrap gap-2 text-sm font-medium ${!hasCustomTheme ? tokens.textMuted : 'opacity-80'}`}>
                       {jobTitle && <span className="flex items-center gap-1"><SocialIcon fallbackIcon="job" size={14}/> {jobTitle}</span>}
                       {companyName && <span>@ {companyName}</span>}

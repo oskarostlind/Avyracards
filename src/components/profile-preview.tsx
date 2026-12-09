@@ -169,8 +169,10 @@ export function ProfilePreview({
         <div className="text-center space-y-2 mb-8 w-full">
           <div data-preview-target="name">
             <DisplayName name={displayName} effect={settings.nameEffect} accent={settings.accentColor} textColor={settings.textColor} className="text-2xl font-bold tracking-tight" style={getHeadingFontStyle(settings.headingFont, settings.font)} />
-            {/* Limited edition: samma Founder-badge som publika profilen. */}
-            <FounderBadge collectibles={data.collectibles} interactive={false} className="justify-center" />
+            {/* Limited edition: Founder-badgen följer ramen — bara när Founders-ramen används. */}
+            {settings.frameStyle === "founders" && (
+              <FounderBadge collectibles={data.collectibles} interactive={false} className="justify-center" />
+            )}
           </div>
 
           {mode === "BUSINESS" && (

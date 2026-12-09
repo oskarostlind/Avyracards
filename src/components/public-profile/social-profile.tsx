@@ -118,8 +118,8 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
             </AvatarFrame>
             <div className="text-center space-y-2">
               <DisplayName name={displayName} effect={nameEffect} accent={settings.accentColor} textColor={settings.textColor} className="text-2xl font-bold tracking-tight" style={useCustomTheme ? getHeadingFontStyle(settings.headingFont, settings.font) : undefined} />
-              {/* Limited edition: ägaren visar alltid sitt löpnummer. */}
-              <FounderBadge collectibles={data.collectibles} className="justify-center" />
+              {/* Limited edition: löpnumret visas bara när Founders-ramen används. */}
+              {frameStyle === "founders" && <FounderBadge collectibles={data.collectibles} className="justify-center" />}
               {bio && (
                 <p className={`text-sm leading-relaxed max-w-[280px] mx-auto ${!useCustomTheme ? tokens.textMuted : ''}`} style={{ opacity: 0.9, whiteSpace: 'pre-line' }}>{bio}</p>
               )}
