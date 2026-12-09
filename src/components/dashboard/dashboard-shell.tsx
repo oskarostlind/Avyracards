@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { User, Link as PrismaLink } from "@prisma/client";
 import NextLink from "next/link";
@@ -25,6 +25,9 @@ import { SocialView } from "@/components/dashboard/social/social-view";
 import { BusinessView } from "@/components/dashboard/business/business-view";
 import { ProfilePreviewModal } from "@/components/dashboard/profile-preview-modal";
 import { OnboardingModal } from "@/components/onboarding/onboarding-modal";
+import { GettingStartedCard } from "@/components/dashboard/getting-started-card";
+import { countLinksForMode, hasCustomTheme } from "@/lib/getting-started";
+import type { CustomThemeSettings } from "@/types/theme";
 import { OrderCardWidget } from "@/components/dashboard/order-card-widget";
 import { PushManager } from "@/components/dashboard/push-manager";
 import { DashboardToastProvider, useDashboardToast } from "@/components/dashboard/dashboard-toast";
@@ -99,6 +102,32 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
       window.scrollTo({ top: window.scrollY + bar.getBoundingClientRect().top - headerBottom, behavior: "auto" });
     }
   };
+
+  // Från "Kom igång": byt flik och scrolla så att flikraden och innehållet syns.
+  const jumpToTab = (next: DashboardTab) => {
+    selectTab(next);
+    const bar = tabsRef.current;
+    if (bar) {
+      const top = window.scrollY + bar.getBoundingClientRect().top - headerBottom;
+      const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: Math.max(top, 0), behavior: reduce ? "auto" : "smooth" });
+    }
+  };
+
+  const gettingStartedUser = useMemo(
+    () => ({
+      avatarUrl: user.avatarUrl,
+      businessAvatarUrl: user.businessAvatarUrl,
+      themeSettings: user.themeSettings,
+      businessThemeSettings: user.businessThemeSettings,
+      links: user.links,
+    }),
+    [user.avatarUrl, user.businessAvatarUrl, user.themeSettings, user.businessThemeSettings, user.links],
+  );
+
+  // Onboarding-guiden skapar länk och design för det läge som är live.
+  const rawThemeSettings: unknown = activeMode === "BUSINESS" ? user.businessThemeSettings : user.themeSettings;
+  const onboardingThemeSettings = hasCustomTheme(rawThemeSettings) ? (rawThemeSettings as Partial<CustomThemeSettings>) : null;
 
   const onDirtyChange = useCallback((dirty: boolean) => {
     profileDirty.current = dirty;
@@ -225,6 +254,9 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
         </div>
       )}
 
+      {/* Kom igång — följer läget man redigerar, precis som flikarna nedanför. */}
+      <GettingStartedCard userId={user.id} user={gettingStartedUser} mode={viewMode} onSelectTab={jumpToTab} />
+
       {/* Upsell (visas bara om kort saknas) */}
       {!user.hasOrderedCard && <OrderCardWidget isPremium={user.isPremium} prices={prices} />}
 
@@ -323,6 +355,7 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
 
       <OnboardingModal
         user={{
+          id: user.id,
           name: user.name,
           username: user.username,
           isPremium: user.isPremium,
@@ -330,8 +363,10 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
           needsUsernameSetup: user.needsUsernameSetup ?? false,
           // Skickades inte med tidigare -> "kortet är på väg"-grenen kunde aldrig visas.
           hasOrderedCard: user.hasOrderedCard ?? false,
+          profileMode: activeMode,
+          linkCount: countLinksForMode(user.links, activeMode),
+          themeSettings: onboardingThemeSettings,
         }}
-        prices={prices}
       />
     </div>
   );

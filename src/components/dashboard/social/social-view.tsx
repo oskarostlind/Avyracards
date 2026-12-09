@@ -46,7 +46,7 @@ export function SocialView({ user, tab, onDirtyChange, onPreview }: SocialViewPr
         <SocialProfileForm user={user} onDirtyChange={onDirtyChange} />
       </div>
       <div role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden={tab !== "share"}>
-        <PublicProfileCard username={user.username!} onPreview={onPreview} />
+        <PublicProfileCard username={user.username!} userId={user.id} onPreview={onPreview} />
       </div>
     </>
   );

@@ -42,7 +42,7 @@ export function BusinessView({ user, tab, onDirtyChange, onPreview }: BusinessVi
         <BusinessProfileForm user={user} onDirtyChange={onDirtyChange} />
       </div>
       <div role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden={tab !== "share"}>
-        <PublicProfileCard username={user.username!} onPreview={onPreview} />
+        <PublicProfileCard username={user.username!} userId={user.id} onPreview={onPreview} />
       </div>
     </>
   );

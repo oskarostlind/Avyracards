@@ -57,6 +57,53 @@ export function isTemplateActive(t: ThemeTemplate, current: CustomThemeSettings)
   });
 }
 
+/**
+ * Miniatyren av en mall (bakgrund, mönster, minikort med ram, namn och två
+ * knappar). Fyller sin förälder, som måste vara `relative`. Delas med
+ * onboarding-guidens designsteg.
+ */
+export function TemplatePreview({ template: tpl, layout = "grid" }: { template: ThemeTemplate; layout?: "strip" | "grid" }) {
+  const s = tpl.settings;
+  const strip = layout === "strip";
+  // Samma stilfunktion som den riktiga knappen, nerskalad till miniatyr.
+  const buttonStyle: CSSProperties = getLinkButtonAppearance(s, { scale: strip ? 0.35 : 0.45 }).style;
+  const pattern = patternFor(tpl);
+
+  return (
+    <>
+      {/* Bakgrund + mönster + bildens overlay — som på profilen. */}
+      <span className="absolute inset-0" style={backgroundFor(tpl)} />
+      {s.backgroundType === "image" && (
+        <span className="absolute inset-0" style={{ backgroundColor: `rgba(0,0,0,${(s.backgroundOverlay ?? 20) / 100})` }} />
+      )}
+      {pattern && <span className="absolute inset-0" style={pattern} />}
+
+      {/* Minikortet: samma mörka glaskort som den riktiga profilen, med
+          ram, namn i mallens rubriktypsnitt och två knappar i mallens stil. */}
+      <span
+        className={`relative mx-auto flex w-[82%] flex-col items-center border border-white/10 ${
+          strip ? "mt-2.5 gap-1 rounded-[10px] px-1.5 pb-2 pt-2" : "mt-[10%] gap-1.5 rounded-[14px] px-2 pb-2.5 pt-2.5"
+        }`}
+        style={{ backgroundColor: "rgba(15, 23, 42, 0.6)", color: s.textColor }}
+      >
+        <AvatarFrame frame={s.frameStyle} size={strip ? 20 : 30} accent={s.accentColor}>
+          <span className="block h-full w-full bg-slate-700" />
+        </AvatarFrame>
+        <span
+          className={`block w-full truncate text-center ${strip ? "text-[9px]" : "text-[12px]"} font-bold`}
+          style={getHeadingFontStyle(s.headingFont, s.font)}
+        >
+          {tpl.name}
+        </span>
+        <span className={`flex w-full flex-col ${strip ? "mt-0.5 gap-[5px]" : "mt-1 gap-1.5"}`}>
+          <span className={`block w-full ${strip ? "h-[7px]" : "h-[10px]"}`} style={buttonStyle} />
+          <span className={`block w-full ${strip ? "h-[7px]" : "h-[10px]"}`} style={buttonStyle} />
+        </span>
+      </span>
+    </>
+  );
+}
+
 export function TemplatesTab({
   isPremium,
   isAdmin,
@@ -74,11 +121,7 @@ export function TemplatesTab({
   const cards = templates.map((tpl) => {
     const locked = isTemplateLocked(tpl, accessUser);
     const active = !locked && isTemplateActive(tpl, currentSettings);
-    const s = tpl.settings;
     const strip = layout === "strip";
-    // Samma stilfunktion som den riktiga knappen, nerskalad till miniatyr.
-    const buttonStyle: CSSProperties = getLinkButtonAppearance(s, { scale: strip ? 0.35 : 0.45 }).style;
-    const pattern = patternFor(tpl);
 
     return (
       <button
@@ -91,35 +134,7 @@ export function TemplatesTab({
           strip ? "h-[112px] w-[92px]" : "aspect-[4/5] w-full"
         } ${active ? "ring-2 ring-purple-500 ring-offset-2 ring-offset-slate-950" : tpl.isPremium ? "ring-1 ring-amber-300/35" : "ring-1 ring-white/10"}`}
       >
-        {/* Bakgrund + mönster + bildens overlay — som på profilen. */}
-        <span className="absolute inset-0" style={backgroundFor(tpl)} />
-        {s.backgroundType === "image" && (
-          <span className="absolute inset-0" style={{ backgroundColor: `rgba(0,0,0,${(s.backgroundOverlay ?? 20) / 100})` }} />
-        )}
-        {pattern && <span className="absolute inset-0" style={pattern} />}
-
-        {/* Minikortet: samma mörka glaskort som den riktiga profilen, med
-            ram, namn i mallens rubriktypsnitt och två knappar i mallens stil. */}
-        <span
-          className={`relative mx-auto flex w-[82%] flex-col items-center border border-white/10 ${
-            strip ? "mt-2.5 gap-1 rounded-[10px] px-1.5 pb-2 pt-2" : "mt-[10%] gap-1.5 rounded-[14px] px-2 pb-2.5 pt-2.5"
-          }`}
-          style={{ backgroundColor: "rgba(15, 23, 42, 0.6)", color: s.textColor }}
-        >
-          <AvatarFrame frame={s.frameStyle} size={strip ? 20 : 30} accent={s.accentColor}>
-            <span className="block h-full w-full bg-slate-700" />
-          </AvatarFrame>
-          <span
-            className={`block w-full truncate text-center ${strip ? "text-[9px]" : "text-[12px]"} font-bold`}
-            style={getHeadingFontStyle(s.headingFont, s.font)}
-          >
-            {tpl.name}
-          </span>
-          <span className={`flex w-full flex-col ${strip ? "mt-0.5 gap-[5px]" : "mt-1 gap-1.5"}`}>
-            <span className={`block w-full ${strip ? "h-[7px]" : "h-[10px]"}`} style={buttonStyle} />
-            <span className={`block w-full ${strip ? "h-[7px]" : "h-[10px]"}`} style={buttonStyle} />
-          </span>
-        </span>
+        <TemplatePreview template={tpl} layout={layout} />
 
         {locked && <span className="absolute inset-0 bg-slate-950/45" />}
 
