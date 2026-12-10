@@ -9,6 +9,7 @@ import { AppleWebSignInButton } from "@/components/auth/apple-web-sign-in-button
 import { useIsIosApp } from "@/hooks/useNativePlatform";
 import { isIosNativePaymentsEnabled } from "@/lib/ios-native";
 import { useT } from "@/i18n/client";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 
 export default function LoginForm() {
   const t = useT();
@@ -26,7 +27,10 @@ export default function LoginForm() {
   // finns alltid kvar under den.
   const showAppleButton = isIosApp && isIosNativePaymentsEnabled();
   
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  // SÄKERHET: callbackUrl kommer från URL:en och får bara peka på en intern
+  // sökväg — annars blir /login?callbackUrl=https://… en open redirect efter
+  // inloggning. Samma värde går vidare till Apple-knapparna nedan.
+  const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
   const registered = searchParams.get("registered");
   
   const [loading, setLoading] = useState(false);
