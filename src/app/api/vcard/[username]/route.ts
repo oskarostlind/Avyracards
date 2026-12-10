@@ -71,9 +71,9 @@ export async function GET(
     const email = isBusiness ? user.businessEmail : user.contactEmail;
     const company = isBusiness ? user.companyName : "";
     const title = isBusiness ? user.jobTitle : "";
-    const website = isBusiness ? user.companyWebsite : `https://avyracards.se/${user.username}`;
+    const website = isBusiness ? user.companyWebsite : `https://avyracards.se/u/${user.username}`;
     const note = isBusiness ? user.businessHeadline : user.bio;
-    const url = `https://avyracards.se/${user.username}`;
+    const url = `https://avyracards.se/u/${user.username}`;
 
     // --- NYTT: Hämta profilbilden om den finns ---
     const imageUrl = isBusiness ? (user.businessAvatarUrl || user.avatarUrl) : user.avatarUrl;

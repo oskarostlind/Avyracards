@@ -1677,7 +1677,7 @@ export const en: Messages = {
     subtitle: "Thanks for your purchase. Finish your registration below to get started right away.",
     username: "Username",
     usernamePlaceholder: "yourname",
-    linkHint: "Your link: avyracards.se/yourname",
+    linkHint: "Your link: avyracards.se/u/yourname",
     activate: "Activate account",
     autoLoginFailed: "Couldn't sign you in automatically. Please sign in manually.",
   },

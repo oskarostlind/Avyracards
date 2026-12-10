@@ -1683,7 +1683,7 @@ export const sv = {
     subtitle: "Tack för ditt köp. Slutför din registrering nedan för att komma igång direkt.",
     username: "Användarnamn",
     usernamePlaceholder: "dittnamn",
-    linkHint: "Din länk: avyracards.se/dittnamn",
+    linkHint: "Din länk: avyracards.se/u/dittnamn",
     activate: "Aktivera konto",
     autoLoginFailed: "Kunde inte logga in automatiskt. Försök logga in manuellt.",
   },
