@@ -1,6 +1,6 @@
 "use client";
 
-import { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { forwardRef, memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import { Check, ChevronDown, Lock, Wallet, Wifi } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
@@ -43,7 +43,7 @@ const STAGE_H = 684;
 const PHONE_TOP = 56;
 const PHONE_LEFT = (STAGE_W - PHONE_W) / 2;
 
-/** Statiska framsteg för reducerad rörelse: mitt i varje steg, när scenen står still. */
+/** Mitten av varje steg, när scenen står still (stegknapparna scrollar hit). */
 export const STEP_STILLS = [0.17, 0.4, 0.71, 0.96] as const;
 
 const STEPS = [1, 2, 3, 4] as const;
@@ -64,9 +64,17 @@ export function stepForProgress(p: number) {
 type El = HTMLElement | SVGElement;
 type Els = Record<string, El | undefined>;
 
+/**
+ * Reducerad rörelse: samma tidslinje, men allt står på sin viloplats
+ * (REST) och bara opacity ändras — inget glider, roterar eller skalar.
+ * Sätts av ScrollSequence innan applyFrame körs.
+ */
+let reducedMotion = false;
+
 function set(el: El | undefined, transform: string, opacity: number, hidden = opacity < 0.01) {
   if (!el) return;
-  el.style.transform = transform;
+  const key = (el as HTMLElement).dataset?.seq ?? "";
+  el.style.transform = reducedMotion && !STEPPED.has(key) ? (REST[key] ?? "none") : transform;
   el.style.opacity = String(Math.round(opacity * 1000) / 1000);
   // Lager som inte syns (uttonade eller helt övertäckta) ska inte hålla
   // ramarnas animationer igång.
@@ -78,7 +86,22 @@ function set(el: El | undefined, transform: string, opacity: number, hidden = op
  * en fjärdedel; övergångarna ligger i stegens kanter så att mitten av varje
  * steg alltid är en färdig, stillastående bild.
  */
+/** Element som får byta läge i ett klipp (inte glida) även vid reducerad rörelse. */
+const STEPPED = new Set(["knob"]);
+
+/** Viloläget för varje element (där det står när rörelsen är klar). */
+const REST: Record<string, string> = {
+  chip0: "translate(-50%, 0)",
+  chip1: "translate(-50%, 0)",
+  chip2: "translate(-50%, 0)",
+  toggle: "translate(-50%, 0)",
+  walletChip: "translate(-50%, 0)",
+  card: "rotate(-10deg)",
+  tapDot: "translate(-50%, -50%)",
+};
+
 function applyFrame(els: Els, p: number) {
+  const r = reducedMotion;
   // --- 01 Design: demoprofilen går från gratismall till sitt eget tema -----
   const l1 = ease(seg(p, 0.04, 0.08));
   const l2 = ease(seg(p, 0.11, 0.15));
@@ -107,11 +130,18 @@ function applyFrame(els: Els, p: number) {
   const cx = 260 * (1 - cardIn) + 280 * cardOut - 10 * tap;
   const cy = -90 * (1 - cardIn) - 60 * cardOut;
   const cr = 24 * (1 - cardIn) - 10 + 20 * cardOut;
-  set(els.card, `translate(${cx}px, ${cy}px) rotate(${cr}deg)`, seg(p, 0.27, 0.3) * (1 - seg(p, 0.47, 0.51)));
+  set(
+    els.card,
+    `translate(${cx}px, ${cy}px) rotate(${cr}deg)`,
+    // Reducerad rörelse: kortet tonas in på plats mot telefonen.
+    (r ? seg(p, 0.3, 0.33) : seg(p, 0.27, 0.3)) * (1 - seg(p, 0.47, 0.51)),
+  );
 
+  // Den scrollstyrda vågen skalar — den hoppas över vid reducerad rörelse
+  // (den stilla vågen idleNfc visas i stället).
   for (let i = 0; i < 3; i++) {
-    const r = seg(p, 0.345 + i * 0.022, 0.43 + i * 0.022);
-    set(els[`ring${i}`], `translate(-50%, -50%) scale(${0.35 + 1.5 * r})`, r > 0 && r < 1 ? 0.85 * (1 - r) : 0);
+    const w = seg(p, 0.345 + i * 0.022, 0.43 + i * 0.022);
+    set(els[`ring${i}`], `translate(-50%, -50%) scale(${0.35 + 1.5 * w})`, !r && w > 0 && w < 1 ? 0.85 * (1 - w) : 0);
   }
 
   set(els.idleNfc, "none", seg(p, 0.355, 0.375) * (1 - seg(p, 0.455, 0.48)));
@@ -123,11 +153,12 @@ function applyFrame(els: Els, p: number) {
 
   // --- 03 Share: profilen öppnas och vänder Social → Business --------------
   const flip = ease(seg(p, 0.62, 0.67));
-  set(els.socialB, `translateX(${-100 * flip}%) scale(${0.94 + 0.06 * open})`, open);
-  set(els.bizB, `translateX(${100 * (1 - flip)}%)`, flip > 0 ? 1 : 0);
+  // Reducerad rörelse: Social → Business som toning på plats.
+  set(els.socialB, `translateX(${-100 * flip}%) scale(${0.94 + 0.06 * open})`, r ? open * (1 - flip) : open);
+  set(els.bizB, `translateX(${100 * (1 - flip)}%)`, r ? flip : flip > 0 ? 1 : 0);
   const toggleOn = seg(p, 0.52, 0.55) * (1 - seg(p, 0.76, 0.8));
   set(els.toggle, `translate(-50%, ${8 * (1 - seg(p, 0.52, 0.55))}px)`, toggleOn);
-  set(els.knob, `translateX(${100 * flip}%)`, 1);
+  set(els.knob, r ? `translateX(${flip >= 0.5 ? 100 : 0}%)` : `translateX(${100 * flip}%)`, 1);
   set(els.toggleSocial, "none", 1 - flip);
   set(els.toggleSocialOff, "none", flip);
   set(els.toggleBiz, "none", flip);
@@ -147,24 +178,28 @@ function applyFrame(els: Els, p: number) {
   // Telefonen byter till Wallet: kortstapeln glider upp, passet läggs främst.
   set(els.walletScreen, `translateY(${60 * (1 - toWallet)}px)`, toWallet);
   const pass = ease(seg(p, 0.89, 0.94));
-  set(els.passFront, `translateY(${320 * (1 - pass)}px)`, pass > 0 ? 1 : 0);
+  set(els.passFront, `translateY(${320 * (1 - pass)}px)`, r ? pass : pass > 0 ? 1 : 0);
   const added = ease(seg(p, 0.93, 0.96));
   set(els.walletChip, `translate(-50%, ${8 * (1 - added)}px)`, added);
 }
 
 /* ------------------------------------------------------------- SEKVENSEN */
 
+/**
+ * Samma sekvens för alla. Vid prefers-reduced-motion ("Minska rörelse")
+ * behålls sticky-scenen, stegknapparna och hinten, men scenerna växlar bara
+ * med toning: allt står på sin viloplats, och loopar (NFC-våg, pulser,
+ * ljusreflex, ramarnas animationer) står stilla. Inget layouthopp vid
+ * hydrering: markupen är densamma, bara applyFrame beter sig olika.
+ */
 export function LandingSequence() {
   const t = useT();
-  const reduced = usePrefersReducedMotion();
-
-  if (reduced) return <StaticSteps />;
-
   return <ScrollSequence labelledBy="how-title" title={t("home.howTitle")} />;
 }
 
 function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: string }) {
   const t = useT();
+  const reduced = usePrefersReducedMotion();
   const headerBottom = useHeaderBottom(64);
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
@@ -193,6 +228,8 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
     const stage = stageRef.current;
     if (!section || !sticky || !box || !stage) return;
 
+    reducedMotion = reduced;
+    stage.dataset.reduced = reduced ? "1" : "0";
     const els = collect(stage);
     let frame = 0;
     let last = -1;
@@ -277,7 +314,7 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
       ro?.disconnect();
       io?.disconnect();
     };
-  }, []);
+  }, [reduced]);
 
   const stickyStyle = { "--seq-top": `${headerBottom}px` } as CSSProperties;
 
@@ -449,50 +486,6 @@ function StepList({ active }: { active: number }) {
         );
       })}
     </ol>
-  );
-}
-
-/* ----------------------------------------------------- REDUCERAD RÖRELSE */
-
-function StaticSteps() {
-  const t = useT();
-  return (
-    <section id="how-it-works" aria-labelledby="how-title" data-testid="landing-sequence-static" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-16 md:px-8">
-      <h2 id="how-title" className="text-4xl font-extrabold leading-none tracking-[-0.04em] md:text-5xl">
-        {t("home.howTitle")}
-      </h2>
-      <p className="mt-3 text-lg text-slate-400">{t("home.howSubtitle")}</p>
-      <ol aria-label={t("home.seqStepsLabel")} className="mt-10 grid gap-5 md:grid-cols-2">
-        {STEPS.map((n, i) => (
-          <li key={n} data-step={n} className="flex flex-col gap-5 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-nordic-accent">
-                0{n} · {t(`home.seq${n}Name`)}
-              </span>
-              <h3 className="mt-2 text-2xl font-extrabold tracking-[-0.03em]">{t(`home.seq${n}Title`)}</h3>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-slate-400">{t(`home.seq${n}Desc`)}</p>
-            </div>
-            <StillStage progress={STEP_STILLS[i]} />
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** Scenen frusen vid ett framsteg (reducerad rörelse). */
-function StillStage({ progress }: { progress: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    if (ref.current) applyFrame(collect(ref.current), progress);
-  }, [progress]);
-  const k = 0.62;
-  return (
-    <div aria-hidden className="relative mx-auto overflow-hidden" style={{ width: STAGE_W * k, height: STAGE_H * k }}>
-      <div ref={ref} className="absolute left-0 top-0 origin-top-left" style={{ width: STAGE_W, height: STAGE_H, transform: `scale(${k})` }}>
-        <StageContent />
-      </div>
-    </div>
   );
 }
 

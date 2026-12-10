@@ -203,3 +203,29 @@
   opacity: 0;
   transform: translate(-50%, 8px);
 }
+
+/* "Minska rörelse": sekvensen finns kvar men inget loopar eller glider.
+   NFC-vågen och "tryck här"-markeringarna står stilla men syns, ljusreflexen
+   och pilens gungning är borta, hinten tonas bara (ingen förflyttning).
+   globals.css gör dessutom alla övergångar till rena klipp. */
+@media (prefers-reduced-motion: reduce) {
+  .landing-ping {
+    animation: none;
+    opacity: 0.55;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .landing-ping-late {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(0.62);
+  }
+  .landing-nudge,
+  .landing-sheen {
+    animation: none;
+  }
+  .landing-sheen {
+    display: none;
+  }
+  .landing-hint[data-show="0"] {
+    transform: translate(-50%, 0);
+  }
+}
