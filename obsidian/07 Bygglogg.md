@@ -47,6 +47,15 @@ och footer orörda. Mörka färgerna, Manrope, ingen serif.
   alla premiummallar med hennes profil; inga guldgradienter, inga av grundarnas
   mallar. Kontrast "Spara kontakt" 16,1:1 / 16,7:1, länkar ≥ 9,9:1 / ≥ 6,8:1.
   Fix: Arvids namn (shimmer) kapades i nederkant — radhöjd 1,3 i telefonen.
+- **Arvids test på telefon** ("trodde sidan buggade", "tydligare Wallet"):
+  scroll-hint "Scrolla ↓" (syns i startläget, tonar bort vid scroll, tillbaka
+  efter ~2 s stillastående), stegknapparna 01–04 är riktiga knappar (44 px)
+  som scrollar till steget, loopande NFC-våg och "tryck här"-pulser så att
+  scenen lever när man står still, sekvensen kortad till 300svh på mobil.
+  Steg 04 visar nu Wallet i mottagarens telefon: kortstapel med två anonyma
+  kort och AvyraCards-passet som speglar det riktiga Apple-passet (svart,
+  logotyp + "AvyraCards", NAMN/TITEL/PROFIL, QR i vit ruta), "Tillagd i Apple
+  Wallet". Emmas bild är TILLFÄLLIG (Unsplash, Marlon Soares) — byt före live.
 
 ---
 
