@@ -9,6 +9,87 @@ Logg över autonoma byggsessioner. Nyast överst.
 
 ---
 
+## 2026-12-10 — /social och /business i startsidans stil (branch `design/landing-sequence`)
+
+Medgrundarens ursprungliga invändning: sidorna matchade inte varandra. Nu är
+startsidan, /social och /business ett syskonpar. Bara presentationslagret;
+metadata/JSON-LD i serverskalen, header och footer orörda.
+
+- **Utbrutet och delat:** sekvensmotorn (`landing/sequence/engine.tsx`:
+  sticky-scen, rAF, stegknappar, scroll-hint, Minska rörelse), scenens delar
+  (`sequence/scene-parts.tsx`: låsskärm, kort, NFC-våg, notis, kontakt, Wallet)
+  och stilbyggstenarna (`landing/ui.tsx`: rubrik, etikett, knappar, trust-rad,
+  kort, CTA-block, slut-CTA, radlista). Startsidan använder samma delar och
+  ser ut och beter sig som förut (testerna oförändrat gröna).
+- **/social:** hero med Emma i Social-läge, sekvens i 3 steg (Dela → Länkar
+  → Spara), problem + "Dela det som är du", NFC-kort med länk till /order,
+  slut-CTA. **/business:** hero med Emma i Business-läge, sekvens (Blippa →
+  Spara kontakt + boka → Följ upp, statistiken speglad från analytics-view
+  med påhittade exempelvärden och etiketten "Exempelvärden"), problem +
+  funktioner, kortet, statistik + integritet, slut-CTA.
+- Struket: gamla mock-telefonerna (Alex Music, Erik Svensson), exempelkorten
+  (student/resenär/vän), "Så delar du"-korten (in i sekvensen), mock-kortet
+  "Verifierad" och statistik-mockupen (in i sekvensen).
+- E2E: `e2e/specs/subpages.spec.ts`. Hela sviten grön.
+
+---
+
+## 2026-12-10 — Ny hero: scrollsekvens Design/Scan/Share/Save (branch `design/landing-sequence`)
+
+Efter att riktning B backats (Arvids feedback: ljust krockade med resten av
+sajten, profilerna var tråkiga, han ville ha en "video" av hur det funkar).
+Bara presentationslagret för `/`; app-redirecten, metadata, JSON-LD, header
+och footer orörda. Mörka färgerna, Manrope, ingen serif.
+
+- **Hero**: samma rubrik/brödtext/CTA:er/trust-rad. 3D-kortet och
+  "Alex"-telefonen borta.
+- **Sekvensen** (`landing-sequence.tsx`): hög sektion + sticky-scen, scrollens
+  framsteg 0–1 driver fyra steg (passiv scroll-lyssnare + rAF, bara
+  transform/opacity, ingen scroll-kapning, inga nya beroenden). 01 Design:
+  Oskars profil byter tema Midnight Aurora → Champagne → Y2K Chrome (ramarna
+  aurora → guld → holo). 02 Scan: kortet blippas mot mottagarens låsskärm,
+  NFC-våg + notis "avyracards.se/u/oskar". 03 Share: profilen öppnas och
+  sveper Social → Business. 04 Save: "Spara kontakt" trycks, kontakten sparas,
+  Wallet-pass glider in. Sedan CTA "Din tur."
+  Stegen är en `<ol>` med `aria-current="step"`; scenen `aria-hidden`.
+  Reducerad rörelse: fyra statiska kort med scenen frusen mitt i varje steg.
+  Ramarnas animationer pausas utanför bild (`.landing-paused`).
+- **"Så funkar det"-tidslinjen borttagen**: sekvensen säger samma sak och bär
+  nu `id="how-it-works"`.
+- **Grundarna** (`founders-section.tsx`): "Vi använder det själva.", Oskar
+  och Arvid, växel Social/Business, scroll-snap på mobil, "Se profilen".
+  Teman: Oskar Y2K Chrome / Private Bank, Arvid Liquid / Creative Director,
+  Founders-ram i Business. Mallar med "Spara kontakt" under 4,5:1 uteslutna.
+- E2E: `e2e/specs/landing.spec.ts` (CTA utan scroll, stegordning, reducerad
+  rörelse, växeln, länkar, ingen horisontell scroll, referensskärmdumpar).
+  Hela sviten grön (137 passerade, 18 överhoppade), vitest 599/599, tsc 0 fel.
+- Ej verifierat: riktig iPhone/Safari och scrollkänslan med fingret.
+- **Uppföljning samma kväll:** temat i sekvensen upplevdes som fult. Steg 01–04
+  visar nu demoanvändaren **Emma Lindberg** (`/u/emmalindberg`, data i
+  `src/data/landing-demo.ts`, texter via i18n `home.demo*`). Design: Clean Slate
+  (gratis) → Midnight (gratis) → **Midnight Aurora** (premium, aurora-ram).
+  Share: Midnight Aurora → **Clinic Calm** (Business). Valda efter rendering av
+  alla premiummallar med hennes profil; inga guldgradienter, inga av grundarnas
+  mallar. Kontrast "Spara kontakt" 16,1:1 / 16,7:1, länkar ≥ 9,9:1 / ≥ 6,8:1.
+  Fix: Arvids namn (shimmer) kapades i nederkant — radhöjd 1,3 i telefonen.
+- **Arvids test på telefon** ("trodde sidan buggade", "tydligare Wallet"):
+  scroll-hint "Scrolla ↓" (syns i startläget, tonar bort vid scroll, tillbaka
+  efter ~2 s stillastående), stegknapparna 01–04 är riktiga knappar (44 px)
+  som scrollar till steget, loopande NFC-våg och "tryck här"-pulser så att
+  scenen lever när man står still, sekvensen kortad till 300svh på mobil.
+  Steg 04 visar nu Wallet i mottagarens telefon: kortstapel med två anonyma
+  kort och AvyraCards-passet som speglar det riktiga Apple-passet (svart,
+  logotyp + "AvyraCards", NAMN/TITEL/PROFIL, QR i vit ruta), "Tillagd i Apple
+  Wallet". Emmas bild är TILLFÄLLIG (Unsplash, Marlon Soares) — byt före live.
+- **"Minska rörelse" (Oskars iPhone fick de statiska korten):** sekvensen,
+  stegknapparna och hinten finns nu kvar även vid `prefers-reduced-motion`.
+  Allt står på sin viloplats och bara opacity ändras (kortet tonas in mot
+  telefonen, temabyte/Social→Business/Wallet som toningar), loopar står
+  stilla (stilla NFC-våg och markeringar). Den statiska varianten är borttagen
+  — samma markup för alla, så inget layouthopp vid hydrering.
+
+---
+
 ## 2026-12-10 — Ny startsida, riktning B (branch `design/landing-b`)
 
 Designlyftets första steg enligt [[12 Plan – E2E-tester & designlyft]]. Bara
