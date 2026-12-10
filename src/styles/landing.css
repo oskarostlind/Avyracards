@@ -144,3 +144,62 @@
 .landing-phone-row::-webkit-scrollbar {
   display: none;
 }
+
+/* Scrollsekvensens "levande" detaljer (src/components/landing/landing-sequence.tsx).
+   Loopar som bara syns medan scenen är i bild: lagret de ligger i får
+   .landing-paused när det är uttonat eller scenen är utanför bild.
+   globals.css stänger av dem vid prefers-reduced-motion. */
+@keyframes landing-ping {
+  0% {
+    transform: translate(-50%, -50%) scale(0.4);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
+}
+.landing-ping {
+  animation: landing-ping 1.9s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.landing-ping-late {
+  animation-delay: 0.95s;
+}
+
+/* Pilen i scroll-hinten: glider nedåt och tillbaka. */
+@keyframes landing-nudge {
+  0%,
+  100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+.landing-nudge {
+  animation: landing-nudge 1.4s ease-in-out infinite;
+}
+
+/* Ljusreflex som sveper över Wallet-passet. */
+@keyframes landing-sheen {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+.landing-sheen {
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.09) 50%, transparent 65%);
+  animation: landing-sheen 4s ease-in-out infinite;
+}
+
+/* Scroll-hinten tonas in/ut (data-show sätts av sekvensen). */
+.landing-hint {
+  transition: opacity 400ms ease, transform 400ms ease;
+}
+.landing-hint[data-show="0"] {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+}

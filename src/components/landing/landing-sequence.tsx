@@ -1,8 +1,8 @@
 "use client";
 
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
-import { Check, Lock, Wifi } from "lucide-react";
+import { Check, ChevronDown, Lock, Wallet, Wifi } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useT } from "@/i18n/client";
 import { useHeaderBottom } from "@/hooks/useHeaderBottom";
@@ -44,7 +44,7 @@ const PHONE_TOP = 56;
 const PHONE_LEFT = (STAGE_W - PHONE_W) / 2;
 
 /** Statiska framsteg för reducerad rörelse: mitt i varje steg, när scenen står still. */
-export const STEP_STILLS = [0.15, 0.4, 0.7, 0.95] as const;
+export const STEP_STILLS = [0.17, 0.4, 0.71, 0.96] as const;
 
 const STEPS = [1, 2, 3, 4] as const;
 
@@ -114,13 +114,15 @@ function applyFrame(els: Els, p: number) {
     set(els[`ring${i}`], `translate(-50%, -50%) scale(${0.35 + 1.5 * r})`, r > 0 && r < 1 ? 0.85 * (1 - r) : 0);
   }
 
+  set(els.idleNfc, "none", seg(p, 0.355, 0.375) * (1 - seg(p, 0.455, 0.48)));
+
   const pillIn = ease(seg(p, 0.355, 0.385));
   const open = ease(seg(p, 0.47, 0.53));
   set(els.pill, `translateY(${-70 * (1 - pillIn)}px) scale(${1 + 0.04 * open})`, pillIn * (1 - open));
   set(els.lockB, "none", 1 - open);
 
   // --- 03 Share: profilen öppnas och vänder Social → Business --------------
-  const flip = ease(seg(p, 0.59, 0.65));
+  const flip = ease(seg(p, 0.62, 0.67));
   set(els.socialB, `translateX(${-100 * flip}%) scale(${0.94 + 0.06 * open})`, open);
   set(els.bizB, `translateX(${100 * (1 - flip)}%)`, flip > 0 ? 1 : 0);
   const toggleOn = seg(p, 0.52, 0.55) * (1 - seg(p, 0.76, 0.8));
@@ -130,16 +132,24 @@ function applyFrame(els: Els, p: number) {
   set(els.toggleSocialOff, "none", flip);
   set(els.toggleBiz, "none", flip);
   set(els.toggleBizOff, "none", 1 - flip);
+  // Levande detalj när man står still: en "tryck här"-puls på Business-fliken
+  // innan den vänds, sedan på "Spara kontakt" innan den trycks.
+  set(els.togglePulse, "none", seg(p, 0.55, 0.57) * (1 - seg(p, 0.6, 0.62)));
+  set(els.savePulse, "none", seg(p, 0.68, 0.7) * (1 - seg(p, 0.75, 0.765)));
 
-  // --- 04 Save: "Spara kontakt" trycks, kontakten sparas, Wallet-pass -------
+  // --- 04 Save: "Spara kontakt" trycks, kontakten sparas, kortet i Wallet --
   const press = bump(seg(p, 0.765, 0.815));
   set(els.save, `scale(${1 - 0.06 * press})`, 1);
   set(els.tapDot, `translate(-50%, -50%) scale(${0.6 + 0.5 * press})`, press * 0.9);
-  const saved = ease(seg(p, 0.8, 0.85));
-  set(els.contact, `translateY(${-110 * (1 - saved)}px)`, saved);
-  const pass = ease(seg(p, 0.85, 0.92));
-  // Passet glider in snett nedifrån höger (inte rakt upp genom texten under scenen).
-  set(els.wallet, `translate(${180 * (1 - pass)}px, ${120 * (1 - pass)}px) rotate(${14 * (1 - pass) - 5}deg)`, seg(p, 0.85, 0.88));
+  const saved = ease(seg(p, 0.8, 0.84));
+  const toWallet = ease(seg(p, 0.87, 0.91));
+  set(els.contact, `translateY(${-110 * (1 - saved) - 40 * toWallet}px)`, saved * (1 - toWallet));
+  // Telefonen byter till Wallet: kortstapeln glider upp, passet läggs främst.
+  set(els.walletScreen, `translateY(${60 * (1 - toWallet)}px)`, toWallet);
+  const pass = ease(seg(p, 0.89, 0.94));
+  set(els.passFront, `translateY(${320 * (1 - pass)}px)`, pass > 0 ? 1 : 0);
+  const added = ease(seg(p, 0.93, 0.96));
+  set(els.walletChip, `translate(-50%, ${8 * (1 - added)}px)`, added);
 }
 
 /* ------------------------------------------------------------- SEKVENSEN */
@@ -154,13 +164,27 @@ export function LandingSequence() {
 }
 
 function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: string }) {
+  const t = useT();
   const headerBottom = useHeaderBottom(64);
   const sectionRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const stageBoxRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const fillRef = useRef<HTMLDivElement>(null);
+  const hintRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+
+  /** Scrolla till mitten av ett steg (stegknapparna). */
+  const goTo = (step: number) => {
+    const section = sectionRef.current;
+    const sticky = stickyRef.current;
+    if (!section || !sticky) return;
+    const top = parseFloat(getComputedStyle(sticky).top) || 0;
+    const distance = section.offsetHeight - sticky.offsetHeight;
+    const y = section.getBoundingClientRect().top + window.scrollY - top + STEP_STILLS[step] * distance;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.round(y), behavior: reduce ? "auto" : "smooth" });
+  };
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -173,6 +197,20 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
     let frame = 0;
     let last = -1;
     let lastStep = -1;
+
+    // Scroll-hinten: syns när sekvensen är i bild och man inte scrollat på
+    // en stund (även i startläget), tonar bort så fort man scrollar och
+    // kommer tillbaka efter ~2 s stillastående mitt i sekvensen.
+    let idle = true;
+    let idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let progress = 0;
+    const refreshHint = () => {
+      const hint = hintRef.current;
+      if (!hint) return;
+      const rect = section.getBoundingClientRect();
+      const inView = rect.top < window.innerHeight - 96 && rect.bottom > window.innerHeight + 8;
+      hint.dataset.show = idle && inView && progress < 0.985 ? "1" : "0";
+    };
 
     const fit = () => {
       // Telefonen (330 px inkl. luft) ska rymmas på bredden och hela scenen
@@ -187,6 +225,8 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
       const top = parseFloat(getComputedStyle(sticky).top) || 0;
       const distance = section.offsetHeight - sticky.offsetHeight;
       const p = distance > 0 ? clamp01((top - rect.top) / distance) : 0;
+      progress = p;
+      refreshHint();
       if (Math.abs(p - last) < 0.0005) return;
       last = p;
       applyFrame(els, p);
@@ -200,6 +240,15 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
+    const onScroll = () => {
+      idle = false;
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => {
+        idle = true;
+        refreshHint();
+      }, 1800);
+      schedule();
+    };
     const onResize = () => {
       fit();
       last = -1;
@@ -208,21 +257,22 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
 
     fit();
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
     ro?.observe(box);
 
-    // Ramarnas animationer går bara medan scenen syns.
+    // Ramarnas och hintens animationer går bara medan scenen syns.
     const io =
       typeof IntersectionObserver !== "undefined"
-        ? new IntersectionObserver(([entry]) => stage.classList.toggle("landing-paused", !entry.isIntersecting))
+        ? new IntersectionObserver(([entry]) => sticky.classList.toggle("landing-paused", !entry.isIntersecting))
         : null;
     io?.observe(section);
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", onScroll);
+      clearTimeout(idleTimer);
       window.removeEventListener("resize", onResize);
       ro?.disconnect();
       io?.disconnect();
@@ -237,33 +287,36 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
       ref={sectionRef}
       aria-labelledby={labelledBy}
       data-testid="landing-sequence"
-      className="relative h-[330svh] scroll-mt-0 lg:h-[400vh]"
+      className="relative h-[300svh] scroll-mt-0 lg:h-[400vh]"
       style={stickyStyle}
     >
       <div
         ref={stickyRef}
         className="sticky top-[var(--seq-top)] h-[calc(100svh-var(--seq-top))] overflow-hidden lg:h-[calc(100vh-var(--seq-top))]"
       >
-        <div className="mx-auto grid h-full max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto] gap-2 px-4 pb-4 pt-3 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-1 lg:gap-12 lg:py-8">
-          {/* Stegindikatorn (mobil). Dekorativ: listan nedan bär innehållet. */}
-          <div aria-hidden className="lg:hidden">
-            <StepIndicator active={active} fillRef={fillRef} />
+        {/* Mobil: stegknappar / scen / steget / plats för scroll-hinten.
+            Desktop: knappar + steglista till vänster, scenen till höger. */}
+        <div className="mx-auto grid h-full max-w-6xl grid-rows-[auto_minmax(0,1fr)_auto_2.25rem] gap-2 px-4 pb-3 pt-2 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-12 lg:gap-y-6 lg:py-8">
+          <h2 id={labelledBy} className="sr-only lg:not-sr-only lg:col-start-1 lg:row-start-1 lg:self-end lg:text-[13px] lg:font-bold lg:uppercase lg:tracking-[0.16em] lg:text-nordic-accent">
+            {title}
+          </h2>
+
+          <div className="row-start-1 lg:col-start-1 lg:row-start-2">
+            <StepIndicator active={active} fillRef={fillRef} onSelect={goTo} />
           </div>
 
           {/* Stegen: på mobil en textruta under scenen (ett steg i taget),
               på desktop en lista i vänsterspalten. */}
-          <div className="row-start-3 flex flex-col justify-center lg:col-start-1 lg:row-start-1">
-            <h2 id={labelledBy} className="sr-only lg:not-sr-only lg:mb-8 lg:text-[13px] lg:font-bold lg:uppercase lg:tracking-[0.16em] lg:text-nordic-accent">
-              {title}
-            </h2>
+          <div className="row-start-3 flex flex-col justify-center lg:col-start-1 lg:row-start-3 lg:justify-start">
             <StepList active={active} />
           </div>
 
-          <div ref={stageBoxRef} className="relative row-start-2 -mx-4 min-h-0 overflow-hidden md:-mx-8 lg:col-start-2 lg:row-start-1 lg:mx-0">
+          <div ref={stageBoxRef} className="relative row-start-2 -mx-4 min-h-0 overflow-hidden md:-mx-8 lg:col-start-2 lg:row-span-4 lg:row-start-1 lg:mx-0">
             <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-[120%] w-[140%] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(69,208,193,0.14),rgba(2,6,23,0))]" />
             <div
               ref={stageRef}
               aria-hidden
+              data-testid="landing-stage"
               className="absolute left-1/2 top-1/2 origin-center"
               style={{ width: STAGE_W, height: STAGE_H, transform: "translate(-50%, -50%) scale(0.8)" }}
             >
@@ -271,6 +324,8 @@ function ScrollSequence({ labelledBy, title }: { labelledBy: string; title: stri
             </div>
           </div>
         </div>
+
+        <ScrollHint ref={hintRef} label={t("home.seqScrollHint")} />
       </div>
     </section>
   );
@@ -285,43 +340,88 @@ function collect(root: HTMLElement): Els {
   els.save = els.bizB?.querySelector<HTMLElement>("[data-phone-save]") ?? undefined;
   // Tryckpunkten placeras över knappen, mätt i lagrets egna (oskalade) px.
   const biz = els.bizB as HTMLElement | undefined;
-  const dot = els.tapDot as HTMLElement | undefined;
-  if (biz && dot && els.save) {
+  if (biz && els.save) {
     const b = biz.getBoundingClientRect();
     const s = (els.save as HTMLElement).getBoundingClientRect();
     const k = b.width / biz.offsetWidth || 1;
-    dot.style.left = `${(s.left + s.width / 2 - b.left) / k}px`;
-    dot.style.top = `${(s.top + s.height / 2 - b.top) / k}px`;
+    for (const el of [els.tapDot, els.savePulse] as (HTMLElement | undefined)[]) {
+      if (!el) continue;
+      el.style.left = `${(s.left + s.width / 2 - b.left) / k}px`;
+      el.style.top = `${(s.top + s.height / 2 - b.top) / k}px`;
+    }
   }
   return els;
 }
 
 /* ---------------------------------------------------------- STEGLISTAN */
 
-function StepIndicator({ active, fillRef }: { active: number; fillRef?: React.RefObject<HTMLDivElement> }) {
+/**
+ * Stegknapparna (01 Design … 04 Save). Riktiga knappar: ett tryck scrollar
+ * till mitten av steget (mjukt; direkt vid reducerad rörelse). Tryckyta 44 px.
+ */
+function StepIndicator({
+  active,
+  fillRef,
+  onSelect,
+}: {
+  active: number;
+  fillRef?: React.RefObject<HTMLDivElement>;
+  onSelect: (step: number) => void;
+}) {
   const t = useT();
   return (
     <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-4 gap-1.5">
+      <div role="group" aria-label={t("home.seqJumpLabel")} className="grid grid-cols-4 gap-1.5 lg:max-w-[440px]">
         {STEPS.map((n, i) => (
-          <span
+          <button
             key={n}
-            data-step-chip={n}
-            className={`flex h-8 items-center justify-center gap-1 rounded-full text-[11px] font-extrabold tracking-[0.06em] transition-[background-color,color] duration-300 ${
-              i === active ? "bg-nordic-accent text-[#041B18]" : i < active ? "bg-white/[0.08] text-slate-300" : "bg-white/[0.04] text-slate-500"
+            type="button"
+            onClick={() => onSelect(i)}
+            aria-current={i === active ? "step" : undefined}
+            className={`flex h-11 items-center justify-center gap-1 rounded-full text-[12px] font-extrabold tracking-[0.04em] transition-[background-color,color,transform] duration-200 active:scale-95 ${
+              i === active
+                ? "bg-nordic-accent text-[#041B18]"
+                : i < active
+                  ? "bg-white/[0.08] text-slate-200 hover:bg-white/[0.12]"
+                  : "bg-white/[0.05] text-slate-400 hover:bg-white/[0.1] hover:text-slate-200"
             }`}
           >
             <span className="tabular-nums opacity-70">0{n}</span>
             {t(`home.seq${n}Name`)}
-          </span>
+          </button>
         ))}
       </div>
-      <div className="h-0.5 overflow-hidden rounded-full bg-white/[0.06]">
+      <div aria-hidden className="h-0.5 overflow-hidden rounded-full bg-white/[0.06] lg:max-w-[440px]">
         <div ref={fillRef} className="h-full origin-left bg-nordic-accent/70" style={{ transform: "scaleX(0)" }} />
       </div>
     </div>
   );
 }
+
+/**
+ * "Scrolla ↓" längst ned i bild medan man är i sekvensen. Fast positionerad
+ * mot fönstret, så att den syns redan på första skärmen (när sekvensen bara
+ * tittar fram under heron). Synligheten styrs av data-show (se ScrollSequence).
+ * Dekorativ för skärmläsare: stegen finns som lista och knappar.
+ */
+const ScrollHint = forwardRef<HTMLDivElement, { label: string }>(function ScrollHint({ label }, ref) {
+  return (
+    <div
+      ref={ref}
+      aria-hidden
+      data-testid="scroll-hint"
+      data-show="1"
+      className="landing-hint pointer-events-none fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2"
+    >
+      <span className="flex h-9 items-center gap-2 rounded-full border border-white/15 bg-nordic-primary/80 pl-4 pr-3 text-[13px] font-bold text-nordic-secondary shadow-[0_10px_30px_-10px_rgba(0,0,0,0.9)] backdrop-blur-md">
+        {label}
+        <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full bg-nordic-accent text-[#041B18]">
+          <ChevronDown className="landing-nudge h-4 w-4" strokeWidth={3} />
+        </span>
+      </span>
+    </div>
+  );
+});
 
 function StepList({ active }: { active: number }) {
   const t = useT();
@@ -450,8 +550,24 @@ const StageContent = memo(function StageContent() {
         <span className="relative z-10 flex flex-1 items-center justify-center">
           <span data-seq="toggleBizOff" className="absolute text-slate-300">BUSINESS</span>
           <span data-seq="toggleBiz" className="text-[#041B18]" style={{ opacity: 0 }}>BUSINESS</span>
+          {/* "Tryck här"-puls innan fliken vänds (levande även utan scroll). */}
+          <span data-seq="togglePulse" className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0" style={{ opacity: 0 }}>
+            <span className="landing-ping absolute left-0 top-0 h-12 w-12 rounded-full border-2 border-nordic-accent" />
+          </span>
         </span>
       </div>
+
+      {/* Bekräftelsen ovanför telefonen i steg 04 */}
+      <span
+        data-seq="walletChip"
+        className="absolute left-1/2 top-2 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-white/15 bg-white/[0.08] pl-2 pr-4 text-[13px] font-bold text-nordic-secondary backdrop-blur"
+        style={{ transform: "translate(-50%, 8px)", opacity: 0 }}
+      >
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400 text-[#06281c]">
+          <Check className="h-3.5 w-3.5" strokeWidth={3.5} />
+        </span>
+        {t("home.seqWalletAdded")}
+      </span>
 
       {/* 01 Design — avsändarens telefon */}
       <div data-seq="phoneA" className="absolute" style={phoneBox}>
@@ -474,6 +590,15 @@ const StageContent = memo(function StageContent() {
           <div data-seq="bizB" className="absolute inset-0" style={{ opacity: 0, transform: "translateX(100%)" }}>
             <ProfileScreen founder={DEMO} mode="BUSINESS" theme={DEMO_BUSINESS} />
             <span data-seq="tapDot" className="absolute h-14 w-14 rounded-full bg-white/50 ring-4 ring-white/30" style={{ opacity: 0 }} />
+            {/* "Tryck här"-puls på "Spara kontakt" innan den trycks. */}
+            <span data-seq="savePulse" className="pointer-events-none absolute h-0 w-0" style={{ opacity: 0 }}>
+              <span className="landing-ping absolute left-0 top-0 h-16 w-16 rounded-full border-2 border-white/80" />
+            </span>
+          </div>
+
+          {/* 04: Wallet — kortet läggs i stapeln */}
+          <div data-seq="walletScreen" className="absolute inset-0" style={{ opacity: 0, transform: "translateY(60px)" }}>
+            <WalletScreen demo={DEMO} />
           </div>
 
           {/* Notisen när kortet blippas */}
@@ -516,7 +641,13 @@ const StageContent = memo(function StageContent() {
         </PhoneShell>
       </div>
 
-      {/* NFC-vågen, centrerad där kortet träffar telefonen */}
+      {/* NFC-vågen, centrerad där kortet träffar telefonen. Den scrollstyrda
+          vågen spelas när kortet blippar; den loopande ligger kvar medan man
+          står still i steget, så att scenen aldrig ser död ut. */}
+      <span data-seq="idleNfc" className="pointer-events-none absolute h-0 w-0" style={{ left: PHONE_LEFT + 146, top: PHONE_TOP + 318, opacity: 0 }}>
+        <span className="landing-ping absolute left-0 top-0 h-40 w-40 rounded-full border-2 border-nordic-accent" />
+        <span className="landing-ping landing-ping-late absolute left-0 top-0 h-40 w-40 rounded-full border-2 border-nordic-accent" />
+      </span>
       {[0, 1, 2].map((i) => (
         <span
           key={i}
@@ -531,10 +662,6 @@ const StageContent = memo(function StageContent() {
         <PlasticCard />
       </div>
 
-      {/* Wallet-passet */}
-      <div data-seq="wallet" className="absolute" style={{ left: PHONE_LEFT + 124, top: PHONE_TOP + 404, opacity: 0, transform: "translate(180px, 120px) rotate(9deg)" }}>
-        <WalletPass demo={DEMO} label={t("home.seqWalletAdded")} />
-      </div>
     </>
   );
 });
@@ -586,35 +713,63 @@ function PlasticCard() {
   );
 }
 
-/** Wallet-passet i demoprofilens Business-färger. */
-function WalletPass({ demo: DEMO, label }: { demo: LandingFounder; label: string }): ReactNode {
-  const accent = DEMO_BUSINESS.accentColor;
+/**
+ * Wallet i mottagarens telefon: kortstapel med två neutrala, anonyma kort
+ * bakom och AvyraCards-passet främst.
+ *
+ * Passet speglar det RIKTIGA Apple-passet (src/app/api/wallet/apple/route.ts):
+ * typ "generic", svart bakgrund, vit text, grå etiketter (rgb 156,163,175),
+ * logo.png + logoText "AvyraCards" överst, primärfält NAMN med profilbilden
+ * som thumbnail, sekundärfält TITEL (= samma fallback som pass-content.ts:
+ * i Business-läge rubriken), hjälpfält PROFIL och QR-koden i en vit ruta
+ * nedtill med användarnamnet under. Apples logotyp/märke ritas INTE.
+ */
+function WalletScreen({ demo: DEMO }: { demo: LandingFounder }) {
+  const t = useT();
+  const label = "text-[9px] font-semibold uppercase tracking-[0.08em] text-[rgb(156,163,175)]";
   return (
-    <div className="flex flex-col items-start gap-2">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
-        <Check className="h-3.5 w-3.5 text-emerald-300" strokeWidth={3} />
-        {label}
-      </span>
+    <div className="absolute inset-0 overflow-hidden bg-black text-white">
+      <div className="flex items-end justify-between px-5 pt-12">
+        <span className="text-[30px] font-bold leading-none tracking-[-0.02em]">{t("home.seqWalletApp")}</span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.12]">
+          <Wallet className="h-4 w-4" />
+        </span>
+      </div>
+
+      {/* Stapeln: bara överkanterna syns på korten bakom. */}
+      <div className="absolute left-4 right-4 top-[96px] h-[200px] rounded-[14px] bg-[linear-gradient(160deg,#3c4a5c,#2a3442)] shadow-[0_-1px_0_rgba(255,255,255,0.08)_inset]" />
+      <div className="absolute left-4 right-4 top-[134px] h-[200px] rounded-[14px] bg-[linear-gradient(160deg,#5a4b3c,#3c3128)] shadow-[0_1px_0_rgba(255,255,255,0.10)_inset]" />
+
       <div
-        className="flex w-[180px] flex-col gap-2.5 rounded-[18px] p-3.5"
-        style={{
-          background: `linear-gradient(160deg, ${DEMO_BUSINESS.gradientFrom}, ${DEMO_BUSINESS.gradientTo})`,
-          color: DEMO_BUSINESS.textColor,
-          boxShadow: `0 0 0 1px ${accent}55, 0 30px 60px -20px rgba(0,0,0,0.95)`,
-        }}
+        data-seq="passFront"
+        className="absolute left-4 right-4 top-[172px] flex flex-col gap-3 overflow-hidden rounded-[14px] bg-black px-3.5 pb-4 pt-3"
+        style={{ boxShadow: "0 0 0 1px rgba(255,255,255,0.16), 0 -12px 30px -12px rgba(0,0,0,0.9)", transform: "translateY(320px)", opacity: 0 }}
       >
-        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.14em]" style={{ color: accent }}>
-          <span>AvyraCards</span>
-          <span>Business</span>
+        <span className="landing-sheen pointer-events-none absolute inset-0" />
+        <div className="flex items-center gap-2">
+          <Image src="/wallet/logo.png" alt="" width={36} height={24} className="h-6 w-9 rounded-[3px] object-cover" />
+          <span className="text-[14px] font-semibold">AvyraCards</span>
         </div>
-        <div className="leading-tight">
-          <div className="text-[16px] font-bold">{DEMO.name}</div>
-          <div className="text-[11px] opacity-75">
-            {DEMO.business.jobTitle} · {DEMO.business.companyName}
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className={label}>{t("home.seqPassName")}</div>
+            <div className="text-[19px] font-normal leading-tight">{DEMO.name}</div>
           </div>
+          <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md">
+            <Image src={DEMO.business.avatar} alt="" fill sizes="48px" className="object-cover" />
+          </span>
         </div>
-        <div className="self-center rounded-lg bg-white p-1.5">
-          <QRCodeSVG value={`https://avyracards.se/u/${DEMO.username}`} size={58} level="M" />
+        <div>
+          <div className={label}>{t("home.seqPassTitle")}</div>
+          <div className="text-[13px] leading-snug">{DEMO.business.headline}</div>
+        </div>
+        <div>
+          <div className={label}>{t("home.seqPassProfile")}</div>
+          <div className="text-[13px]">avyracards.se/u/{DEMO.username}</div>
+        </div>
+        <div className="mt-1 flex flex-col items-center self-center rounded-lg bg-white px-3 pb-1.5 pt-3 text-black">
+          <QRCodeSVG value={`https://avyracards.se/u/${DEMO.username}?source=wallet`} size={92} level="M" />
+          <span className="mt-1 text-[10px]">{DEMO.username}</span>
         </div>
       </div>
     </div>
