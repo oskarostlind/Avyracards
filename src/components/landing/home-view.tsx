@@ -4,35 +4,36 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ArrowRight, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
 import { useIsApp } from "@/hooks/useIsApp";
 import { logIosNativeRuntime } from "@/lib/ios-native-runtime-debug";
 import { useT } from "@/i18n/client";
 import { AppStoreLink } from "@/components/app-store-link";
-import { CardPreview3D } from "@/components/card-preview-3d";
+import { LandingSequence } from "@/components/landing/landing-sequence";
+import { FoundersSection } from "@/components/landing/founders-section";
+import "@/styles/landing.css";
 
 /**
- * Startsidan — riktning "Kortet i fokus" (prototyp C, 2026-09-25).
+ * Startsidan — mörk, "Kortet i fokus" (2026-09-25) med ny hero (2026-12-10):
  *
- * Det fysiska kortet är hjälten och renderas med SAMMA komponent som shopen
- * (CardPreview3D: ISO ID-1-geometri, matt svart genomfärgad PVC, enbart
- * lockupen på framsidan). Bredvid står en telefon där besökaren kan växla
- * Social/Business och se profilen ändra sig — det är kärnkonceptet visat,
- * inte beskrivet.
+ * 1. Hero: rubrik, brödtext, CTA:er och trust-raden (oförändrad copy).
+ * 2. Scrollsekvensen Design → Scan → Share → Save (LandingSequence) visar hur
+ *    det funkar med medgrundarens riktiga profil i premiumteman. Den ersätter
+ *    både det gamla 3D-kortet + "Alex"-telefonen och tidslinjen "Så funkar
+ *    det" (samma budskap) — sektionen bär därför id="how-it-works".
+ * 3. Grundarnas profiler (FoundersSection), sedan problem, kärnkoncept, FAQ
+ *    och slut-CTA i samma mörka stil som tidigare.
  *
- * Designregler som sidan följer: en accent (nordic-accent), återkoppling på
- * tryck (active:scale), inga eviga animationer, tryckytor ≥ 44 px, all copy
- * ur i18n-trädet. Metadata + JSON-LD sätts i app/page.tsx (serverskal).
+ * Designregler: en accent (nordic-accent), återkoppling på tryck
+ * (active:scale), inga eviga animationer utanför bild, tryckytor ≥ 44 px, all
+ * copy ur i18n-trädet. Metadata + JSON-LD sätts i app/page.tsx (serverskal).
  */
-
-type Mode = "SOCIAL" | "BUSINESS";
 
 export function HomeView() {
   const t = useT();
   const router = useRouter();
   const { status } = useSession();
   const isApp = useIsApp();
-  const [mode, setMode] = useState<Mode>("SOCIAL");
 
   // Inuti appen är startsidan bara en omväg: inloggad → dashboard, annars login.
   useEffect(() => {
@@ -61,10 +62,10 @@ export function HomeView() {
   return (
     <div className="bg-nordic-primary text-nordic-secondary selection:bg-nordic-accent/30">
       {/* ------------------------------------------------------------ HERO */}
-      <section className="relative overflow-hidden px-4 pb-20 pt-16 md:px-8 md:pt-20">
+      <section className="relative overflow-hidden px-4 pb-6 pt-10 md:px-8 md:pb-10 md:pt-16">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-24 h-[700px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(69,208,193,0.16)_0%,rgba(2,6,23,0)_60%)]"
+          className="pointer-events-none absolute left-1/2 top-10 h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(69,208,193,0.14)_0%,rgba(2,6,23,0)_60%)]"
         />
 
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 text-center">
@@ -74,27 +75,15 @@ export function HomeView() {
             <span className="normal-case tracking-normal">{t("home.badgeFeature")}</span>
           </span>
 
-          <h1 className="max-w-4xl text-[44px] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-6xl md:text-[84px]">
+          <h1 className="max-w-4xl text-[44px] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-6xl md:text-[80px]">
             {t("home.heroLine1")} {t("home.heroLine2")} {t("home.heroLine3")}
           </h1>
 
           <p className="max-w-xl text-lg leading-relaxed text-slate-400 md:text-xl">
             {t("home.heroBody")}
           </p>
-        </div>
 
-        {/* Scenen: kortet + telefonen. Staplas på mobil, sida vid sida från lg. */}
-        <div className="relative mx-auto mt-12 flex max-w-6xl flex-col items-center gap-10 lg:mt-16 lg:flex-row lg:items-center lg:justify-center lg:gap-16">
-          <div className="w-full max-w-[520px] lg:-rotate-6 lg:transition-transform lg:duration-500 lg:ease-out lg:hover:rotate-0">
-            <CardPreview3D material="plastic" color="#1b1b1d" design="minimal" showControls={false} />
-            <p className="mt-2 text-center text-xs text-slate-500">{t("home.demoCardCaption")}</p>
-          </div>
-
-          <PhoneDemo mode={mode} onChange={setMode} />
-        </div>
-
-        <div className="relative mx-auto mt-12 flex max-w-6xl flex-col items-center gap-5">
-          <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link
               href="/get-started"
               className="inline-flex h-14 items-center justify-center rounded-xl bg-nordic-secondary px-7 text-base font-bold text-nordic-primary transition-[transform,background-color] duration-150 hover:bg-white active:scale-[0.98]"
@@ -105,7 +94,7 @@ export function HomeView() {
               href="#how-it-works"
               className="inline-flex h-14 items-center justify-center gap-2 rounded-xl border border-white/15 px-6 text-base font-semibold text-nordic-secondary transition-[transform,background-color] duration-150 hover:bg-white/5 active:scale-[0.98]"
             >
-              {t("home.ctaHow")} <ArrowRight className="h-4 w-4" />
+              {t("home.ctaHow")} <ArrowDown className="h-4 w-4" />
             </Link>
           </div>
 
@@ -119,7 +108,25 @@ export function HomeView() {
         </div>
       </section>
 
+      {/* ------------------------------------- SEKVENSEN: SÅ FUNKAR DET */}
+      <LandingSequence />
+
+      {/* Efter sekvensen: CTA igen, medan bilden sitter kvar. */}
+      <section className="flex flex-col items-center gap-5 px-4 pb-6 pt-10 text-center md:pt-16">
+        <h2 className="text-4xl font-extrabold leading-none tracking-[-0.04em] md:text-5xl">{t("home.seqCtaTitle")}</h2>
+        <p className="max-w-md text-lg leading-relaxed text-slate-400">{t("home.seqCtaBody")}</p>
+        <Link
+          href="/get-started"
+          className="inline-flex h-14 items-center justify-center rounded-xl bg-nordic-accent px-8 text-base font-extrabold text-[#041B18] transition-[transform,filter] duration-150 hover:brightness-110 active:scale-[0.98]"
+        >
+          {t("home.ctaCreate")}
+        </Link>
+      </section>
+
       <div className="mx-auto flex max-w-6xl flex-col gap-0 px-4 md:px-8">
+        {/* ------------------------------------------------------ GRUNDARNA */}
+        <FoundersSection />
+
         {/* --------------------------------------------------------- PROBLEM */}
         <section className="grid gap-12 border-y border-white/10 py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:py-20">
           <div className="flex flex-col gap-5">
@@ -172,20 +179,6 @@ export function HomeView() {
               </div>
             </div>
           </div>
-        </section>
-
-        {/* ---------------------------------------------------- SÅ FUNKAR DET */}
-        <section id="how-it-works" className="scroll-mt-24 rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 md:p-16">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-10">
-            <h2 className="text-4xl font-extrabold leading-none tracking-[-0.04em] md:text-5xl">{t("home.howTitle")}</h2>
-            <p className="text-lg text-slate-400">{t("home.howSubtitle")}</p>
-          </div>
-
-          <ol className="mt-12 grid gap-10 md:grid-cols-3">
-            <Step n={1} title={t("home.step1Title")} desc={t("home.step1Desc")} label={t("home.stepLabel", { n: 1 })} active />
-            <Step n={2} title={t("home.step2Title")} desc={t("home.step2Desc")} label={t("home.stepLabel", { n: 2 })} />
-            <Step n={3} title={t("home.step3Title")} desc={t("home.step3Desc")} label={t("home.stepLabel", { n: 3 })} />
-          </ol>
         </section>
 
         {/* ------------------------------------------------------------ FAQ */}
@@ -267,90 +260,6 @@ function ProblemRow({
       <span className={`text-xl font-bold tracking-[-0.02em] md:text-2xl ${highlight ? "text-nordic-accent" : ""}`}>{name}</span>
       <span className="col-start-2 text-sm text-slate-400 sm:col-start-3">{desc}</span>
     </li>
-  );
-}
-
-function Step({ n, title, desc, label, active = false }: { n: number; title: string; desc: string; label: string; active?: boolean }) {
-  return (
-    <li className={`flex flex-col gap-4 border-t-2 pt-5 ${active ? "border-nordic-accent" : "border-white/15"}`} value={n}>
-      <span className={`text-xs font-extrabold uppercase tracking-[0.12em] ${active ? "text-nordic-accent" : "text-slate-400"}`}>{label}</span>
-      <h3 className="text-2xl font-bold tracking-[-0.02em]">{title}</h3>
-      <p className="text-[15px] leading-relaxed text-slate-400">{desc}</p>
-    </li>
-  );
-}
-
-/**
- * Telefonen i hero. Besökaren växlar Social/Business och profilen byter
- * namnform, underrubrik, länkar och knapp — samma konto, två vyer.
- */
-function PhoneDemo({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  const t = useT();
-  const social = mode === "SOCIAL";
-
-  const links = social
-    ? [
-        { label: t("home.demoSocial1"), color: "#E1306C" },
-        { label: t("home.demoSocial2"), color: "#2A2D36" },
-        { label: t("home.demoSocial3"), color: "#1DB954" },
-        { label: t("home.demoSocial4"), color: "#45D0C1" },
-      ]
-    : [
-        { label: t("home.demoBusiness1"), color: "#45D0C1" },
-        { label: t("home.demoBusiness2"), color: "#45D0C1" },
-        { label: t("home.demoBusiness3"), color: "#45D0C1" },
-        { label: t("home.demoBusiness4"), color: "#0A66C2" },
-      ];
-
-  const tab = (active: boolean) =>
-    `h-9 rounded-full px-4 text-[11px] font-extrabold tracking-[0.1em] transition-[background-color,color,transform] duration-150 active:scale-95 ${
-      active ? "bg-nordic-accent text-[#041B18]" : "text-slate-400 hover:text-nordic-secondary"
-    }`;
-
-  return (
-    <div
-      className="flex h-[560px] w-[280px] shrink-0 flex-col gap-4 overflow-hidden rounded-[44px] border border-white/10 bg-[#0B0B10] p-5 shadow-[0_40px_80px_-30px_rgba(0,0,0,1),inset_0_0_0_8px_#020617]"
-      aria-live="polite"
-    >
-      <div aria-hidden="true" className="mx-auto h-6 w-[90px] rounded-full bg-nordic-primary" />
-
-      <div className="flex flex-col items-center gap-2">
-        <div
-          className={`flex h-[76px] w-[76px] items-center justify-center rounded-full text-2xl font-extrabold text-nordic-primary ${
-            social ? "bg-gradient-to-br from-nordic-accent to-[#1E6F67]" : "bg-nordic-secondary"
-          }`}
-        >
-          AL
-        </div>
-        <div className="text-lg font-bold">{social ? t("home.demoNameShort") : t("home.demoName")}</div>
-        <div className="text-xs text-slate-400">{social ? t("home.demoSocialSub") : t("home.demoBusinessSub")}</div>
-      </div>
-
-      <div role="group" aria-label={t("home.demoToggleLabel")} className="mx-auto flex gap-1 rounded-full bg-white/[0.06] p-1">
-        <button type="button" aria-pressed={social} onClick={() => onChange("SOCIAL")} className={tab(social)}>
-          SOCIAL
-        </button>
-        <button type="button" aria-pressed={!social} onClick={() => onChange("BUSINESS")} className={tab(!social)}>
-          BUSINESS
-        </button>
-      </div>
-
-      <ul className="flex flex-col gap-2.5">
-        {links.map((link) => (
-          <li
-            key={`${mode}-${link.label}`}
-            className="flex h-12 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 text-[13px] font-semibold"
-          >
-            <span aria-hidden="true" className="h-[26px] w-[26px] shrink-0 rounded-lg" style={{ backgroundColor: link.color }} />
-            <span className="truncate">{link.label}</span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="mt-auto flex h-12 items-center justify-center rounded-2xl bg-nordic-accent text-[13px] font-extrabold text-[#041B18]">
-        {social ? t("home.demoSocialCta") : t("home.demoBusinessCta")}
-      </div>
-    </div>
   );
 }
 
