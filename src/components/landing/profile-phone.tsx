@@ -155,6 +155,15 @@ export function ProfilePhone({
   );
 }
 
+/**
+ * Rubriktypsnittets stil för namnet, men med luftigare radhöjd: shimmer-
+ * effekten klipper namnet till radens höjd (overflow: hidden), och med
+ * temats täta 1,1 kapades nedstaplarna (g, j, p) — syntes på "Hagring".
+ */
+function nameStyle(theme: CustomThemeSettings): CSSProperties {
+  return { ...getHeadingFontStyle(theme.headingFont, theme.font), lineHeight: 1.3 };
+}
+
 /* ------------------------------------------------------------- SOCIAL */
 
 /** Speglar SocialProfile (eget tema, mobillayout). */
@@ -184,7 +193,7 @@ function SocialScreen({ founder, theme, saveLabel }: { founder: LandingFounder; 
               accent={theme.accentColor}
               textColor={theme.textColor}
               className="text-2xl font-bold tracking-tight"
-              style={getHeadingFontStyle(theme.headingFont, theme.font)}
+              style={nameStyle(theme)}
             />
             <p className="mx-auto max-w-[280px] text-sm leading-relaxed" style={{ opacity: 0.9 }}>
               {side.bio}
@@ -259,7 +268,7 @@ function BusinessScreen({ founder, theme, saveLabel }: { founder: LandingFounder
                 accent={theme.accentColor}
                 textColor={theme.textColor}
                 className="text-2xl font-bold"
-                style={getHeadingFontStyle(theme.headingFont, theme.font)}
+                style={nameStyle(theme)}
               />
               <p className="flex flex-wrap gap-2 text-sm font-medium opacity-80">
                 <span className="flex items-center gap-1">
