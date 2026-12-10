@@ -47,21 +47,13 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
   // preview-returen ovan — BottomNav har sina egna.)
   const showBottomNav = isAuthenticated && isAppAreaPath(pathname);
 
-  // Startsidan (riktning B) är ljus som standard och mörk när systemet är
-  // mörkt. Headern följer med där — bara på "/" och bara på webben (i appen
-  // skickas startsidan direkt vidare). Övriga sidor får exakt samma klasser
-  // som förut. Klasserna skrivs ut i klartext (inte ihopsatta) så att
-  // Tailwind hittar dem.
-  const isHome = pathname === "/" && !isApp;
-  const home = (onHome: string, elsewhere: string) => (isHome ? onHome : elsewhere);
-
   return (
     <>
     {/* <header> renderas alltid: appen behöver safe-area-paddingen överst och
         useHeaderBottom mäter den. Med bottenmenyn krymper den till 0 px på
         mobilwebben (ingen ram, ingen padding). */}
     <header
-      className={`sticky top-0 z-50 ${home("landing-header border-[#DDE2EA] bg-[#F7F8FA] dark:border-nordic-highlight/10 dark:bg-nordic-primary/80", "border-nordic-highlight/10 bg-nordic-primary/80")} backdrop-blur-md print:hidden ${
+      className={`sticky top-0 z-50 border-nordic-highlight/10 bg-nordic-primary/80 backdrop-blur-md print:hidden ${
         showBottomNav ? "md:border-b" : "border-b"
       } ${isApp ? "pt-[max(env(safe-area-inset-top),1rem)]" : ""}`}
     >
@@ -73,7 +65,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
             <Link
               href="/"
               onClick={closeMenu}
-              className={`flex items-center gap-2 text-base font-semibold tracking-tight ${home("text-[#020617] dark:text-nordic-secondary", "text-nordic-secondary")}`}
+              className="flex items-center gap-2 text-base font-semibold tracking-tight text-nordic-secondary"
             >
               <Image src="/icon.png" alt="AvyraCards" width={26} height={26} className="rounded" />
               <span>AvyraCards</span>
@@ -82,7 +74,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
 
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className={`flex cursor-pointer items-center justify-center rounded-full border px-3 py-2 transition ${home("min-h-[44px] min-w-[44px] border-[#DDE2EA] bg-white/60 text-[#020617] hover:bg-white dark:border-nordic-highlight/20 dark:bg-nordic-primary/50 dark:text-nordic-secondary dark:hover:bg-nordic-primary/80", "border-nordic-highlight/20 bg-nordic-primary/50 text-nordic-secondary hover:bg-nordic-primary/80")} ${
+            className={`flex cursor-pointer items-center justify-center rounded-full border border-nordic-highlight/20 bg-nordic-primary/50 px-3 py-2 text-nordic-secondary transition hover:bg-nordic-primary/80 ${
               isApp ? "ml-auto" : ""
             }`}
             aria-label={isOpen ? t("nav.closeMenu") : t("nav.openMenu")}
@@ -158,7 +150,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
             {!isApp && (
               <Link
                 href="/"
-                className={`flex items-center gap-2 text-lg font-bold tracking-tight ${home("text-[#020617] dark:text-nordic-secondary", "text-nordic-secondary")}`}
+                className="flex items-center gap-2 text-lg font-bold tracking-tight text-nordic-secondary"
               >
                 <Image src="/icon.png" alt="AvyraCards" width={28} height={28} className="rounded" />
                 <span>AvyraCards</span>
@@ -166,12 +158,12 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
             )}
 
             {!isApp && !inAppArea && (
-              <nav className={`rounded-full border p-1 text-xs ${home("border-[#DDE2EA] bg-black/[0.03] dark:border-nordic-highlight/20 dark:bg-white/5", "border-nordic-highlight/20 bg-white/5")}`}>
+              <nav className="rounded-full border border-nordic-highlight/20 bg-white/5 p-1 text-xs">
                 <ul className="flex items-center gap-1">
                   <li>
                     <Link
                       href="/social"
-                      className={`rounded-full px-4 py-1.5 font-medium transition-all ${inSocial ? home("bg-[#020617] text-[#F7F8FA] shadow-sm dark:bg-nordic-secondary dark:text-nordic-primary dark:shadow-sm", "bg-nordic-secondary text-nordic-primary shadow-sm") : home("text-[#475569] hover:text-[#020617] dark:text-nordic-highlight dark:hover:text-nordic-secondary", "text-nordic-highlight hover:text-nordic-secondary")}`}
+                      className={`rounded-full px-4 py-1.5 font-medium transition-all ${inSocial ? "bg-nordic-secondary text-nordic-primary shadow-sm" : "text-nordic-highlight hover:text-nordic-secondary"}`}
                     >
                       {t("nav.social")}
                     </Link>
@@ -179,7 +171,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
                   <li>
                     <Link
                       href="/business"
-                      className={`rounded-full px-4 py-1.5 font-medium transition-all ${inBusiness ? home("bg-[#020617] text-[#F7F8FA] shadow-sm dark:bg-nordic-secondary dark:text-nordic-primary dark:shadow-sm", "bg-nordic-secondary text-nordic-primary shadow-sm") : home("text-[#475569] hover:text-[#020617] dark:text-nordic-highlight dark:hover:text-nordic-secondary", "text-nordic-highlight hover:text-nordic-secondary")}`}
+                      className={`rounded-full px-4 py-1.5 font-medium transition-all ${inBusiness ? "bg-nordic-secondary text-nordic-primary shadow-sm" : "text-nordic-highlight hover:text-nordic-secondary"}`}
                     >
                       {t("nav.business")}
                     </Link>
@@ -192,7 +184,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
           <nav className="flex items-center gap-3 text-sm">
             {isAuthenticated ? (
               <>
-                <div className={`flex items-center gap-2 mr-4 rounded-full p-1 border ${home("bg-black/[0.03] border-black/5 dark:bg-white/5 dark:border-white/5", "bg-white/5 border-white/5")}`}>
+                <div className="flex items-center gap-2 mr-4 bg-white/5 rounded-full p-1 border border-white/5">
                   {navLinks.map((link) => {
                     const active = isLinkActive(link.href, link.exact);
                     const Icon = link.icon;
@@ -205,7 +197,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
                             ${
                               active
                                 ? "bg-nordic-accent/10 text-nordic-accent shadow-[0_0_10px_rgba(var(--accent-rgb),0.2)] border border-nordic-accent/20"
-                                : `${home("text-[#475569] hover:text-[#020617] hover:bg-black/5 dark:text-nordic-highlight dark:hover:text-nordic-secondary dark:hover:bg-white/5", "text-nordic-highlight hover:text-nordic-secondary hover:bg-white/5")} border border-transparent`
+                                : "text-nordic-highlight hover:text-nordic-secondary hover:bg-white/5 border border-transparent"
                             }
                           `}
                       >

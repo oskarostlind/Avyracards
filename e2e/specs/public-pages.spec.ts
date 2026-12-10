@@ -7,8 +7,7 @@ import { test, expect, t, exact } from "../fixtures";
 type PublicPage = { path: string; heading: string };
 
 const pages: PublicPage[] = [
-  // Riktning B: "Dela <kursiv>rätt version</kursiv> av dig. Varje gång."
-  { path: "/", heading: `${t("home.heroPre")} ${t("home.heroEm")}` },
+  { path: "/", heading: t("home.heroLine1") },
   { path: "/social", heading: t("socialPage.heroLine1") },
   { path: "/business", heading: t("businessPage.heroLine1") },
   { path: "/order", heading: t("order.designTitle") },
