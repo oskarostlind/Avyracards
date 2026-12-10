@@ -89,6 +89,68 @@ test.describe("startsidans hero", () => {
   });
 });
 
+test.describe("sekvensen går att hitta och styra", () => {
+  test("scroll-hinten syns i startläget, försvinner vid scroll och kommer tillbaka", async ({ page }) => {
+    await page.goto("/");
+    const hint = page.getByTestId("scroll-hint");
+    await expect(hint).toHaveAttribute("data-show", "1");
+    await expect(hint).toContainText(t("home.seqScrollHint"));
+    expect(await hint.evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight)).toBe(true);
+
+    await scrollToProgress(page, 0.4);
+    await expect(hint).toHaveAttribute("data-show", "0", { timeout: 1000 });
+    // Stillastående mitt i sekvensen: tillbaka efter ca 2 s.
+    await expect(hint).toHaveAttribute("data-show", "1", { timeout: 5000 });
+
+    // I slutet av sekvensen behövs den inte.
+    await scrollToProgress(page, 1);
+    await page.waitForTimeout(2500);
+    await expect(hint).toHaveAttribute("data-show", "0");
+  });
+
+  test("stegknapparna scrollar till respektive steg", async ({ page }) => {
+    await page.goto("/");
+    const group = page.getByRole("group", { name: t("home.seqJumpLabel") });
+    const buttons = group.getByRole("button");
+    await expect(buttons).toHaveCount(4);
+    for (const b of await buttons.all()) {
+      const box = await b.boundingBox();
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    }
+    await group.getByRole("button", { name: /03\s*Share/ }).click();
+    await expect(activeStep(page)).toHaveText(STEP_TITLES[2], { timeout: 10_000 });
+    await expect(group.getByRole("button", { name: /03\s*Share/ })).toHaveAttribute("aria-current", "step");
+    await group.getByRole("button", { name: /01\s*Design/ }).click();
+    await expect(activeStep(page)).toHaveText(STEP_TITLES[0], { timeout: 10_000 });
+  });
+
+  test("ett fingersvep som börjar mitt på scenen scrollar sidan", async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== "mobil", "Touch-svep testas i mobilprojektet.");
+    await page.goto("/");
+    await scrollToProgress(page, 0.4);
+    await page.waitForTimeout(300);
+    const stage = page.getByTestId("landing-stage").locator("[data-seq=phoneB]");
+    const box = (await stage.boundingBox())!;
+    const x = Math.round(box.x + box.width / 2);
+    const y = Math.round(box.y + box.height / 2);
+    // Svepet börjar verkligen på scenen (inget annat element ligger över).
+    expect(await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest("[data-testid=landing-stage]"), [x, y])).toBe(true);
+    const before = await page.evaluate(() => window.scrollY);
+    // Riktiga touch-händelser via CDP (Input.synthesizeScrollGesture rör inte
+    // sidan alls i headless, inte ens på heron — därför råa touchStart/Move/End).
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - i * 25 }] });
+      await page.waitForTimeout(16);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(400);
+    const after = await page.evaluate(() => window.scrollY);
+    expect(after - before).toBeGreaterThan(150);
+  });
+});
+
 test.describe("startsidan med reducerad rörelse", () => {
   test.use({ reducedMotion: "reduce" });
 
@@ -170,13 +232,14 @@ test.describe("startsidan, referensskärmdumpar", () => {
     await snap(page, testInfo, "start");
 
     for (const [name, p] of [
-      ["01-design", 0.15],
+      ["01-design", 0.17],
       ["02-scan", 0.4],
-      ["03-share", 0.7],
-      ["04-save", 0.95],
+      ["03-share", 0.71],
+      ["04-save", 0.96],
     ] as const) {
       await scrollToProgress(page, p);
-      await page.waitForTimeout(500);
+      // Vänta in scroll-hinten (tillbaka efter ca 2 s stillastående).
+      await page.waitForTimeout(2400);
       await snap(page, testInfo, name);
     }
 
