@@ -207,7 +207,14 @@ test.describe("startsidan med reducerad rörelse", () => {
 
       const running = await page
         .getByTestId("landing-stage")
-        .evaluate((stage) => stage.getAnimations({ subtree: true }).filter((x) => x.playState === "running").length);
+        // Bara keyframe-animationer (loopar, pulser). Vid reducerad rörelse gör
+        // globals.css alla övergångar till 0,01 ms-klipp, men ett klipp som
+        // startade i senaste scrollrutan kan fortfarande räknas som "running"
+        // tills nästa bildruta — det är ingen rörelse, och gav ett
+        // tidsberoende fel (6 klipp fångade 150 ms efter scroll, även på main).
+        .evaluate((stage) =>
+          stage.getAnimations({ subtree: true }).filter((x) => x.playState === "running" && !(x instanceof CSSTransition)).length,
+        );
       expect(running, `animationer i scenen vid p=${b}`).toBe(0);
     }
   });

@@ -16,13 +16,35 @@ import { PHONE_H, PHONE_W, ProfilePhone } from "@/components/landing/profile-pho
  *   med marginal), så startsidans första laddning inte blir tyngre: inga
  *   extra bilder, typsnitt eller DOM förrän man scrollat ner hit. Innan dess
  *   står tomma platshållare i samma storlek (ingen layoutförskjutning).
+ *   De renderas en i taget i lediga stunder: alla åtta på en gång blev ett
+ *   långt jobb som fick sekvensen ovanför att hacka (e2e fångade det).
  * - Ramarnas animationer går bara när raden syns (.landing-paused).
  */
 export function ThemeGallery() {
   const t = useT();
   const demo = useMemo(() => buildDemoProfile(t), [t]);
   const rowRef = useRef<HTMLDivElement>(null);
+  // Antal telefoner som renderats. Ökar en i taget när raden närmar sig bild.
+  const [shown, setShown] = useState(0);
   const [near, setNear] = useState(false);
+
+  // En telefon per ledig stund (requestIdleCallback, annars timeout), så att
+  // åtta profiler aldrig renderas i ett enda långt jobb medan besökaren
+  // scrollar genom sekvensen ovanför.
+  useEffect(() => {
+    if (!near || shown >= GALLERY_THEMES.length) return;
+    const w = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const next = () => setShown((n) => n + 1);
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(next, { timeout: 300 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const id = window.setTimeout(next, 16);
+    return () => window.clearTimeout(id);
+  }, [near, shown]);
 
   useEffect(() => {
     const row = rowRef.current;
@@ -39,7 +61,7 @@ export function ThemeGallery() {
           load.disconnect();
         }
       },
-      { rootMargin: "800px 0px" },
+      { rootMargin: "400px 0px" },
     );
     const visible = new IntersectionObserver(([entry]) => row.classList.toggle("landing-paused", !entry.isIntersecting));
     load.observe(row);
@@ -85,7 +107,7 @@ export function ThemeGallery() {
         aria-label={t("home.galleryListLabel")}
         className="landing-phone-row -mx-4 mt-4 flex snap-x snap-mandatory gap-6 overflow-x-auto px-[calc(50vw-150px)] pb-2 md:mx-0 md:scroll-px-12 md:px-12 md:[mask-image:linear-gradient(to_right,transparent,#000_48px,#000_calc(100%-48px),transparent)]"
       >
-        {GALLERY_THEMES.map((g) => (
+        {GALLERY_THEMES.map((g, i) => (
           <figure key={g.name} role="listitem" data-testid="gallery-item" className="m-0 flex w-[300px] shrink-0 snap-center flex-col gap-3.5 md:snap-start">
             <figcaption className="flex items-center justify-between gap-3 px-1">
               <span className="text-[17px] font-extrabold tracking-[-0.01em]">{g.name}</span>
@@ -99,7 +121,7 @@ export function ThemeGallery() {
                 </span>
               )}
             </figcaption>
-            {near ? (
+            {i < shown ? (
               <ProfilePhone founder={demo} mode="SOCIAL" theme={g.theme} />
             ) : (
               <div aria-hidden className="rounded-[46px] bg-white/[0.04]" style={{ width: PHONE_W, height: PHONE_H }} />
