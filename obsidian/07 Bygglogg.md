@@ -1,11 +1,42 @@
 ---
 skapad: 2026-08-10
-uppdaterad: 2026-08-11
+uppdaterad: 2026-12-10
 ---
 
 # Bygglogg
 
 Logg över autonoma byggsessioner. Nyast överst.
+
+---
+
+## 2026-12-10 — E2E-svit med Playwright (branch `test/playwright-e2e`)
+
+Skyddsnät inför designlyftet enligt [[12 Plan – E2E-tester & designlyft]].
+Testar beteende, inte utseende — selektorer via roll/label/text (svenska
+strängar slås upp i `src/i18n/messages/sv.ts`). Inga ändringar i `src/`.
+
+- `playwright.config.ts` + `e2e/`: projekten **mobil** (390×844, touch) och
+  **desktop** (1440×900), Chromium. `webServer` = `next build` + `next start`
+  på port 3100 mot lokal Postgres.
+- Databasvakt: config + `global-setup.ts` avbryter om `DATABASE_URL` inte är
+  localhost/127.0.0.1. Alla känsliga env-variabler sätts till dummy/tomt i
+  `e2e/env.ts` så att `.env.local` aldrig läcker in i testservern.
+- Schemat synkas med `prisma db push` — **`migrate deploy` kan inte bygga en
+  tom databas** (Order/Card/Product m.fl. skapas aldrig i någon migration).
+- Idempotent seed (`e2e/seed.ts`), eget testkonto per spec och projekt,
+  inloggning via UI en gång per konto (`e2e/.auth/`, gitignorerad).
+- Nivå 1 täckt: publika sidor, auth, länkar, profil, läge, teman, publik
+  profil + vCard, kortclaim, onboarding, referensskärmdumpar. Nivå 2 som
+  `test.fixme`.
+- `npm run test:e2e` / `test:e2e:ui`. CI: `.github/workflows/e2e.yml`.
+- Resultat lokalt: 3 körningar i rad gröna, 47 pass + 11 fixme per projekt.
+
+**Buggar hittade (ej fixade, fixme-tester finns):**
+1. Open redirect: `/login?callbackUrl=https://extern.sajt` skickar användaren
+   dit efter inloggning (`login-form.tsx` validerar inte callbackUrl).
+2. Utloggning kan "studsa": middleware förnyar sessionskakan på varje svar,
+   så ett prefetch-anrop som är i luften vid signOut återupplivar sessionen.
+3. `?tab=profile` försvinner ur dashboard-URL:en efter "Spara ändringar".
 
 ---
 
