@@ -76,11 +76,70 @@ export const DEMO_THEMES: Record<LandingMode, DesignStep> = {
 };
 
 /**
- * Steg 01 Design: från standard till premium. Emma börjar i en enkel
- * gratismall, går via en till och landar i sitt premiumtema med animerad ram.
+ * Steg 01 Design: från standard till din stil. Emma börjar i en enkel
+ * gratismall och går genom teman som ser VERKLIGT olika ut (ljust/mörkt,
+ * olika färgvärld, knappform, typsnitt och ram) innan hon landar i sitt
+ * premiumtema, som steg 02–04 bygger vidare på. Valda 2026-12-10 efter att
+ * alla mallar renderats med hennes profil; alla har ≥ 4,5:1 på "Spara kontakt"
+ * som det faktiskt renderas, inga guldgradienter.
+ * - Clean Slate (gratis): vitt, fyrkantig bild, skarpa konturknappar, Inter.
+ * - Startup (gratis): klarblått, vita konturknappar.
+ * - Velvet (premium): rosa sammet, DM Serif-namn, pulse-ram, glöd.
+ * - Arcade (premium): neongrönt, pixelknappar, Space Mono, neon-ram.
+ * - Midnight Aurora (premium): Emmas tema (se DEMO_THEMES).
  */
 export const DESIGN_STEPS: readonly DesignStep[] = [
   template(SOCIAL_TEMPLATES, "Clean Slate"),
-  template(SOCIAL_TEMPLATES, "Midnight"),
+  template(SOCIAL_TEMPLATES, "Startup"),
+  template(SOCIAL_TEMPLATES, "Velvet"),
+  template(SOCIAL_TEMPLATES, "Arcade"),
   DEMO_THEMES.SOCIAL,
 ];
+
+export interface GalleryTheme extends DesignStep {
+  mode: LandingMode;
+}
+
+function galleryTheme(mode: LandingMode, name: string): GalleryTheme {
+  return { ...template(mode === "SOCIAL" ? SOCIAL_TEMPLATES : BUSINESS_TEMPLATES, name), mode };
+}
+
+/**
+ * Temagalleriet: samma profil (Emma) i olika riktiga mallar, blandat Social/
+ * Business och gratis/premium. Inga mallar från steg 01, ingen med under
+ * 4,5:1 på "Spara kontakt", inga guldgradienter (Champagne, Private Bank och
+ * Law & Co valdes bort), och inte Sticker Club (Emmas gamla tema som ägaren
+ * tyckte var fult).
+ */
+export const GALLERY_THEMES: readonly GalleryTheme[] = [
+  galleryTheme("SOCIAL", "Espresso"),
+  galleryTheme("BUSINESS", "Skyline"),
+  galleryTheme("SOCIAL", "Nordic Frost"),
+  galleryTheme("BUSINESS", "Growth"),
+  galleryTheme("SOCIAL", "Liquid"),
+  galleryTheme("BUSINESS", "Studio"),
+  galleryTheme("BUSINESS", "Creative Director"),
+  galleryTheme("BUSINESS", "Authority"),
+];
+
+/** Kortare galleri på /social (bara Social-mallar). */
+export const GALLERY_SOCIAL: readonly GalleryTheme[] = [
+  galleryTheme("SOCIAL", "Espresso"),
+  galleryTheme("SOCIAL", "Nordic Frost"),
+  galleryTheme("SOCIAL", "Velvet"),
+  galleryTheme("SOCIAL", "Arcade"),
+];
+
+/** Kortare galleri på /business (bara Business-mallar). */
+export const GALLERY_BUSINESS: readonly GalleryTheme[] = [
+  galleryTheme("BUSINESS", "Studio"),
+  galleryTheme("BUSINESS", "Growth"),
+  galleryTheme("BUSINESS", "Skyline"),
+  galleryTheme("BUSINESS", "Creative Director"),
+];
+
+/** Antal mallar per sort, räknat ur mallfilerna (för copy som nämner siffror). */
+export const TEMPLATE_COUNTS = {
+  free: [...SOCIAL_TEMPLATES, ...BUSINESS_TEMPLATES].filter((t) => !t.isPremium).length,
+  premium: [...SOCIAL_TEMPLATES, ...BUSINESS_TEMPLATES].filter((t) => t.isPremium).length,
+};

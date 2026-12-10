@@ -7,6 +7,8 @@ import { SocialSequence } from "@/components/landing/social-sequence";
 import { PlasticCard } from "@/components/landing/sequence/scene-parts";
 import { Card, CtaBlock, Eyebrow, FinalCta, RowList, SectionTitle } from "@/components/landing/ui";
 import "@/styles/landing.css";
+import { ThemeGallery } from "@/components/landing/theme-gallery";
+import { GALLERY_SOCIAL } from "@/data/landing-demo";
 
 /**
  * /social — för privatpersoner och kreatörer. Samma byggstenar och stil som
@@ -57,6 +59,15 @@ export function SocialView() {
             <p className="text-[15px] leading-relaxed text-slate-400">{t("socialPage.shareNote2")}</p>
           </div>
         </section>
+
+        {/* ------------------------------------------------- TEMAGALLERIET */}
+        <ThemeGallery
+          testId="theme-gallery"
+          themes={GALLERY_SOCIAL}
+          eyebrow={t("home.galleryEyebrow")}
+          title={t("home.gallerySocialTitle")}
+          body={t("home.gallerySocialBody")}
+        />
 
         {/* ------------------------------------------------------- NFC-KORT */}
         <section className="grid items-center gap-12 py-20 lg:grid-cols-2 lg:gap-20 lg:py-28">
