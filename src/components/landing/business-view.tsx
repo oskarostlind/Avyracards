@@ -8,6 +8,8 @@ import { BusinessSequence } from "@/components/landing/business-sequence";
 import { PlasticCard } from "@/components/landing/sequence/scene-parts";
 import { Card, CtaBlock, Eyebrow, FinalCta, RowList, SectionTitle, TrustRow } from "@/components/landing/ui";
 import "@/styles/landing.css";
+import { ThemeGallery } from "@/components/landing/theme-gallery";
+import { GALLERY_BUSINESS } from "@/data/landing-demo";
 
 /**
  * /business — för säljare, konsulter och företag. Samma byggstenar och stil
@@ -61,6 +63,15 @@ export function BusinessView() {
             />
           </div>
         </section>
+
+        {/* ------------------------------------------------- TEMAGALLERIET */}
+        <ThemeGallery
+          testId="theme-gallery"
+          themes={GALLERY_BUSINESS}
+          eyebrow={t("home.galleryEyebrow")}
+          title={t("home.galleryBusinessTitle")}
+          body={t("home.galleryBusinessBody")}
+        />
 
         {/* ------------------------------------------------------- NFC-KORT */}
         <section className="grid items-center gap-12 py-20 lg:grid-cols-2 lg:gap-20 lg:py-28">

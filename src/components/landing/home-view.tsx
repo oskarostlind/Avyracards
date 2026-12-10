@@ -11,6 +11,8 @@ import { useT } from "@/i18n/client";
 import { AppStoreLink } from "@/components/app-store-link";
 import { LandingSequence } from "@/components/landing/landing-sequence";
 import { FoundersSection } from "@/components/landing/founders-section";
+import { ThemeGallery } from "@/components/landing/theme-gallery";
+import { GALLERY_THEMES, TEMPLATE_COUNTS } from "@/data/landing-demo";
 import "@/styles/landing.css";
 import { CtaBlock, Eyebrow, FinalCta, HeroBadge, HeroGlow, PrimaryCta, SecondaryCta, SectionTitle, TrustRow } from "@/components/landing/ui";
 
@@ -103,6 +105,15 @@ export function HomeView() {
       <div className="mx-auto flex max-w-6xl flex-col gap-0 px-4 md:px-8">
         {/* ------------------------------------------------------ GRUNDARNA */}
         <FoundersSection />
+
+        {/* ------------------------------------------------- TEMAGALLERIET */}
+        <ThemeGallery
+          themes={GALLERY_THEMES}
+          eyebrow={t("home.galleryEyebrow")}
+          title={t("home.galleryTitle")}
+          body={t("home.galleryBody", { free: TEMPLATE_COUNTS.free, premium: TEMPLATE_COUNTS.premium })}
+          cta={{ href: "/get-started", label: t("home.ctaCreate") }}
+        />
 
         {/* --------------------------------------------------------- PROBLEM */}
         <section className="grid gap-12 border-y border-white/10 py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:py-20">
