@@ -154,17 +154,62 @@ test.describe("sekvensen går att hitta och styra", () => {
 test.describe("startsidan med reducerad rörelse", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("stegen visas som fyra statiska kort, ingen sticky-sekvens", async ({ page }) => {
+  /** transform för varje rörligt element i scenen. */
+  function sceneTransforms(page: Page) {
+    return page.getByTestId("landing-stage").evaluate((stage) =>
+      Object.fromEntries(
+        [...stage.querySelectorAll<HTMLElement>("[data-seq]")].map((el) => [el.dataset.seq, getComputedStyle(el).transform]),
+      ),
+    );
+  }
+
+  test("sekvensen finns kvar, stegen aktiveras i ordning och knapparna fungerar", async ({ page }) => {
     await page.goto("/");
-    const statics = page.getByTestId("landing-sequence-static");
-    await expect(statics).toBeVisible();
-    await expect(page.getByTestId("landing-sequence")).toHaveCount(0);
-    const items = statics.getByRole("list", { name: t("home.seqStepsLabel") }).getByRole("listitem");
-    await expect(items).toHaveCount(4);
-    for (const [i, title] of STEP_TITLES.entries()) {
-      await expect(items.nth(i).getByRole("heading", { level: 3 })).toHaveText(title);
-    }
+    await expect(page.getByTestId("landing-sequence")).toBeVisible();
+    await expect(page.getByTestId("landing-stage")).toHaveAttribute("data-reduced", "1");
     await expect(page.getByRole("link", { name: t("home.ctaCreate") }).first()).toBeInViewport({ ratio: 1 });
+    await expect(page.getByTestId("scroll-hint")).toHaveAttribute("data-show", "1");
+
+    const seen: string[] = [];
+    for (let i = 0; i <= 40; i++) {
+      await scrollToProgress(page, i / 40);
+      await page.waitForTimeout(30);
+      const title = (await activeStep(page).textContent())?.trim() ?? "";
+      if (seen[seen.length - 1] !== title) seen.push(title);
+    }
+    expect(seen).toEqual(STEP_TITLES);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const group = page.getByRole("group", { name: t("home.seqJumpLabel") });
+    await group.getByRole("button", { name: /03\s*Share/ }).click();
+    await expect(activeStep(page)).toHaveText(STEP_TITLES[2]);
+  });
+
+  test("bara opacity ändras: inget i scenen flyttas, roteras eller skalas, inget animeras", async ({ page }) => {
+    await page.goto("/");
+    // Par av scrollpositioner inom samma steg, där rörelseversionen flyttar saker.
+    for (const [a, b] of [
+      [0.02, 0.2],
+      [0.28, 0.46],
+      [0.52, 0.7],
+      [0.76, 0.98],
+    ]) {
+      await scrollToProgress(page, a);
+      await page.waitForTimeout(150);
+      const before = await sceneTransforms(page);
+      await scrollToProgress(page, b);
+      await page.waitForTimeout(150);
+      const after = await sceneTransforms(page);
+      // Lägesväxelns knopp får byta sida i ett klipp (inte glida).
+      delete before.knob;
+      delete after.knob;
+      expect(after, `transform mellan p=${a} och p=${b}`).toEqual(before);
+
+      const running = await page
+        .getByTestId("landing-stage")
+        .evaluate((stage) => stage.getAnimations({ subtree: true }).filter((x) => x.playState === "running").length);
+      expect(running, `animationer i scenen vid p=${b}`).toBe(0);
+    }
   });
 });
 
@@ -255,13 +300,19 @@ test.describe("startsidan, referensskärmdumpar", () => {
 
   test.describe("reducerad rörelse", () => {
     test.use({ reducedMotion: "reduce" });
-    test("fyra statiska steg", async ({ page }, testInfo) => {
+    test("de fyra scenerna utan rörelse", async ({ page }, testInfo) => {
       await page.goto("/");
       await page.waitForLoadState("networkidle");
-      const statics = page.getByTestId("landing-sequence-static");
-      await statics.scrollIntoViewIfNeeded();
-      const file = path.join(testInfo.project.outputDir, "referens", `${testInfo.project.name}-landning-reducerad.png`);
-      await statics.screenshot({ path: file });
+      for (const [name, p] of [
+        ["01-design", 0.17],
+        ["02-scan", 0.4],
+        ["03-share", 0.71],
+        ["04-save", 0.96],
+      ] as const) {
+        await scrollToProgress(page, p);
+        await page.waitForTimeout(2400);
+        await snap(page, testInfo, `reducerad-${name}`);
+      }
     });
   });
 });
