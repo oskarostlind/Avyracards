@@ -95,7 +95,12 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
     const url = new URL(window.location.href);
     if (next === "links") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
-    window.history.replaceState(window.history.state, "", url.toString());
+    // FIX: state måste vara null (inte window.history.state). Next 14 patchar
+    // replaceState och synkar routerns URL bara när state saknar Next-interna
+    // __NA — med window.history.state hoppades synken över, och nästa
+    // router.refresh() (t.ex. "Spara ändringar") skrev tillbaka /dashboard
+    // utan ?tab=. Next kopierar själv in sitt interna state.
+    window.history.replaceState(null, "", url.toString());
     // Håll flikraden i vy när man byter från långt ner på sidan.
     const bar = tabsRef.current;
     if (bar && bar.getBoundingClientRect().top < headerBottom) {

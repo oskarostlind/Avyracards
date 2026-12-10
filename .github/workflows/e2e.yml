@@ -1,0 +1,89 @@
+# E2E-sviten (Playwright) — skyddsnät inför designlyftet.
+# Se obsidian/12 Plan – E2E-tester & designlyft.md.
+#
+# Körs mot en kasserbar Postgres i en service-container. Alla värden nedan är
+# dummyvärden; inga hemligheter behövs. global-setup.ts vägrar köra om
+# databasen inte är localhost/127.0.0.1.
+name: E2E
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: avyracards_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      CI: "true"
+      E2E_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/avyracards_e2e
+      # prisma generate (postinstall) läser schemat, som kräver båda variablerna.
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/avyracards_e2e
+      DIRECT_URL: postgresql://postgres:postgres@127.0.0.1:5432/avyracards_e2e
+      NODE_OPTIONS: --max-old-space-size=4096
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installera beroenden
+        run: npm ci
+
+      - name: Installera Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Kör E2E (bygger + startar appen)
+        run: npm run test:e2e
+
+      - name: Ladda upp Playwright-rapport
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Ladda upp referensskärmdumpar
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: referens-skarmdumpar
+          path: test-results/referens/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Ladda upp traces vid fel
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7

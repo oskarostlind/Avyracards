@@ -1,6 +1,6 @@
 ---
 skapad: 2026-08-10
-uppdaterad: 2026-08-11
+uppdaterad: 2026-12-10
 clickup: 86c6rbe2j
 ---
 
@@ -10,11 +10,16 @@ Körs på **TestFlight-bygget** innan submission, och på **avyracards.se** efte
 
 Markera med datum + byggnummer när listan körts igenom.
 
+**Automatiserat (2026-12-10):** punkter märkta `[E2E]` körs av Playwright-sviten
+(`npm run test:e2e`, se [[12 Plan – E2E-tester & designlyft]]) i mobil + desktop
+mot lokal databas. `[E2E delvis]` = bara den del som står i parentesen. Punkterna
+ligger kvar här — sviten ersätter inte TestFlight-/produktionskörningen.
+
 ## A. Konto & auth
 
 - [ ] Registrera nytt konto med e-post + lösenord
 - [ ] Verifieringsmail kommer fram (om aktiverat)
-- [ ] Logga ut och in igen
+- [ ] Logga ut och in igen `[E2E]`
 - [ ] Logga in med Apple (endast iOS-appen — ska vara ENDA metoden i native-läge)
 - [ ] Glömt lösenord → återställningsmail → nytt lösenord fungerar
 - [ ] Byt användarnamn i inställningar (upptaget namn ska ge tydligt fel)
@@ -22,32 +27,32 @@ Markera med datum + byggnummer när listan körts igenom.
 
 ## B. Onboarding & profil
 
-- [ ] Onboarding-flödet går att slutföra för ny användare
-- [ ] Sätt namn, bio, telefon, kontakt-mail → sparas efter reload
+- [ ] Onboarding-flödet går att slutföra för ny användare `[E2E]`
+- [ ] Sätt namn, bio, telefon, kontakt-mail → sparas efter reload `[E2E delvis]` (namn + bio)
 - [ ] **Byt profilbild** (ClickUp 86c9nv6uw): välj bild → beskär → Spara bild → bilden syns direkt i formuläret UTAN att man klickar "Spara ändringar", och finns kvar efter reload
 - [ ] Byt profilbild från iPhone-kamerarullen (HEIC ska ge tydligt felmeddelande, JPG/PNG ska fungera)
 - [ ] För stor bild (>12 MB) ger tydligt fel, inte en tyst krasch
 - [ ] Business-läge: byt business-avatar och företagslogga — samma direktsparande
-- [ ] Växla mellan SOCIAL och BUSINESS → rätt fält och länkar visas
+- [ ] Växla mellan SOCIAL och BUSINESS → rätt fält och länkar visas `[E2E delvis]` (länkar publikt)
 
 ## C. Länkar
 
-- [ ] Lägg till länk, redigera, ändra ordning, ta bort
-- [ ] Inaktivera länk → försvinner från publik profil
-- [ ] Länk i BUSINESS-läge syns inte i SOCIAL-läge och tvärtom
+- [ ] Lägg till länk, redigera, ändra ordning, ta bort `[E2E delvis]` (ej ordning)
+- [ ] Inaktivera länk → försvinner från publik profil `[E2E]`
+- [ ] Länk i BUSINESS-läge syns inte i SOCIAL-läge och tvärtom `[E2E]`
 
 ## D. Teman
 
-- [ ] Byt tema → syns på publik profil
-- [ ] Premium-tema som gratisanvändare → uppgraderingsmodal (i iOS-appen ska den leda till App Store-köp, inte Stripe)
+- [ ] Byt tema → syns på publik profil `[E2E]`
+- [ ] Premium-tema som gratisanvändare → uppgraderingsmodal (i iOS-appen ska den leda till App Store-köp, inte Stripe) `[E2E delvis]` (webb)
 - [ ] Egen bakgrundsbild laddas upp och sparas
 
 ## E. Publik profil & kontakt
 
-- [ ] `avyracards.se/u/<username>` laddar i mobil och desktop
-- [ ] Profilbild, namn, headline och länkar renderas rätt
-- [ ] "Spara kontakt" laddar ner en vCard som importeras korrekt i iOS Kontakter
-- [ ] Ring-/maila-knappar öppnar rätt app
+- [ ] `avyracards.se/u/<username>` laddar i mobil och desktop `[E2E]` (lokalt)
+- [ ] Profilbild, namn, headline och länkar renderas rätt `[E2E delvis]` (social)
+- [ ] "Spara kontakt" laddar ner en vCard som importeras korrekt i iOS Kontakter `[E2E delvis]` (giltig fil, ej iOS-import)
+- [ ] Ring-/maila-knappar öppnar rätt app `[E2E delvis]` (rätt tel:/mailto:)
 - [ ] Redirect-läge (om påslaget) skickar vidare till rätt länk
 
 ## F. Wallet
@@ -76,10 +81,10 @@ Markera med datum + byggnummer när listan körts igenom.
 
 ## I. Kortclaim (NFC)
 
-- [ ] `/c/<cardCode>` för ett oclaimat kort → claim-flöde → kortet kopplas till kontot
-- [ ] Samma kort igen → kan inte claimas två gånger
-- [ ] Felaktig kod → tydligt fel, ingen krasch
-- [ ] Claimat kort → redirect till ägarens profil
+- [ ] `/c/<cardCode>` för ett oclaimat kort → claim-flöde → kortet kopplas till kontot `[E2E]`
+- [ ] Samma kort igen → kan inte claimas två gånger `[E2E]`
+- [ ] Felaktig kod → tydligt fel, ingen krasch `[E2E]`
+- [ ] Claimat kort → redirect till ägarens profil `[E2E]`
 
 ## J. Appen som app (4.2-risk)
 
@@ -94,7 +99,7 @@ Markera med datum + byggnummer när listan körts igenom.
 
 - [ ] `avyracards.se` svarar 200
 - [ ] Ny användare kan registrera sig
-- [ ] `/privacy` och `/terms` laddar (Apple länkar publikt hit)
+- [ ] `/privacy` och `/terms` laddar (Apple länkar publikt hit) `[E2E]` (lokalt, inte prod)
 - [ ] Inga nya runtime-fel i Vercel-loggen första 15 minuterna
 
 ## L. Premium-mallar & feature-gating (nytt 2026-08-11)
@@ -102,14 +107,14 @@ Markera med datum + byggnummer när listan körts igenom.
 Testas med ett **gratiskonto** (isPremium = false, role = USER):
 
 - [ ] Gå till Profil → Teman → fliken Mallar. Premium-mallarna ska ha hänglås och dämpad förhandsvisning.
-- [ ] Klicka på en låst mall → uppgraderingsmodalen ska öppnas, och förhandsvisningen till vänster ska **inte** ändras.
-- [ ] Klicka på en gratismall → ska appliceras som vanligt.
-- [ ] Spara → sparas utan varning.
+- [ ] Klicka på en låst mall → uppgraderingsmodalen ska öppnas, och förhandsvisningen till vänster ska **inte** ändras. `[E2E delvis]`
+- [ ] Klicka på en gratismall → ska appliceras som vanligt. `[E2E]`
+- [ ] Spara → sparas utan varning. `[E2E]`
 - [ ] Direktanrop mot API:t (t.ex. via devtools console) med en premium-malls settings ska komma tillbaka sanerat: `sanitized: true` och `removed` innehåller `theme_premium_templates`.
 
 Med **premiumkonto**:
 
-- [ ] Alla mallar har krona (upplåst) och går att applicera och spara oförändrade.
+- [ ] Alla mallar har krona (upplåst) och går att applicera och spara oförändrade. `[E2E delvis]` (en premiummall)
 
 Med **adminkonto utan premium**:
 
@@ -200,7 +205,7 @@ Ny sida: **Admin → Systemstatus** (`/admin/system`). Läser miljövariabler oc
 visar om de är satta och rimliga för miljön. Visar aldrig själva värdena.
 
 - [ ] Logga in som ADMIN → knappen "Systemstatus" syns på adminsidan
-- [ ] Logga in som vanlig användare och gå till `/admin/system` direkt →
+- [ ] Logga in som vanlig användare och gå till `/admin/system` direkt → `[E2E delvis]` (`/admin`)
       omdirigeras till `/dashboard`
 - [ ] I produktion: läs av "Miljö" — ska stå `production`
 - [ ] **Svara på den återkommande frågan:** raden

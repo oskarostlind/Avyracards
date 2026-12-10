@@ -1,0 +1,140 @@
+/*
+ * Startsidan (riktning B): typsnitt, färgvariabler för ljust/mörkt läge och
+ * telefonernas animationsregel. Typsnitten är medvetet INTE hela profile-fonts.css (40+ familjer).
+ * Bara det startsidan faktiskt ritar:
+ * - Instrument Serif (normal + kursiv): de kursiva accentorden i rubrikerna.
+ * - Manrope/Sora/Inter Variable: typsnitten i telefonernas profilteman
+ *   (Midnight Aurora = Manrope + Sora, Trust = Inter). Familjenamnen måste
+ *   matcha src/lib/theme/fonts.ts, annars faller temat tillbaka på systemfont.
+ *
+ * Bara latin-subset (svenska å/ä/ö ligger där). Reglerna är billiga: en fil
+ * hämtas först när text på sidan använder familjen. Samma familjenamn och
+ * filer som profile-fonts.css, så de krockar inte om båda laddas.
+ */
+
+/* instrument-serif-latin-400-normal */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(~@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* instrument-serif-latin-400-italic */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400;
+  src: url(~@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2) format('woff2');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* inter-latin-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(~@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* manrope-latin-wght-normal */
+@font-face {
+  font-family: 'Manrope Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(~@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+/* sora-latin-wght-normal */
+@font-face {
+  font-family: 'Sora Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url(~@fontsource-variable/sora/files/sora-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+
+/* --- Riktning B: färger (designkällan B-Ljus/B-Mörk) -----------------------
+   Ljust är standard, mörkt följer systemet (prefers-color-scheme) — samma
+   media-strategi som Tailwinds `dark:` (darkMode är inte satt = "media").
+   Bara startsidan har klassen; resten av sajten är oförändrat mörk. */
+.landing-b {
+  --lb-bg: #F7F8FA;
+  --lb-fg: #020617;
+  --lb-muted: #475569;
+  --lb-line: #DDE2EA;
+  --lb-card: #FFFFFF;
+  --lb-accent: #0B6F66;
+  --lb-btn-bg: #020617;
+  --lb-btn-fg: #F7F8FA;
+  --lb-band: #020617;
+  --lb-band-line: transparent;
+  --lb-device-ring: rgba(2, 6, 23, 0.08);
+  --lb-seg: #E7EBF1;
+  --lb-seg-off: #334155;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  .landing-b {
+    --lb-bg: #020617;
+    --lb-fg: #F7F8FA;
+    --lb-muted: #A3ADBB;
+    --lb-line: rgba(255, 255, 255, 0.12);
+    --lb-card: rgba(255, 255, 255, 0.05);
+    --lb-accent: #45D0C1;
+    --lb-btn-bg: #F7F8FA;
+    --lb-btn-fg: #020617;
+    --lb-band: #0A1228;
+    --lb-band-line: rgba(255, 255, 255, 0.10);
+    --lb-device-ring: rgba(255, 255, 255, 0.16);
+    --lb-seg: rgba(255, 255, 255, 0.08);
+    --lb-seg-off: #C9D1DC;
+    color-scheme: dark;
+  }
+}
+
+/* Kursiv accent (Instrument Serif) i rubrikerna. */
+.landing-serif {
+  font-family: 'Instrument Serif', ui-serif, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Telefonerna återanvänder profilens riktiga ramar/namneffekter, som har
+   eviga animationer (aurora-ringen snurrar, shimmer sveper). På startsidan
+   får de gå EN gång när profilen visas (och vid varje växling), sedan står de
+   still. prefers-reduced-motion stänger av dem helt via globals.css och
+   theme-effects.module.css. */
+.landing-still *,
+.landing-still *::before,
+.landing-still *::after {
+  animation-iteration-count: 1 !important;
+}
+
+/* Mobilens svepbara telefonrad: ingen synlig rullist (raden är avsiktligt
+   horisontell; tummen hittar den, nästa telefon sticker fram i kanten). */
+.landing-phone-row {
+  scrollbar-width: none;
+}
+.landing-phone-row::-webkit-scrollbar {
+  display: none;
+}
+
+/* Headern på startsidan i ljust läge: globals.css gör glasytor solida och
+   MÖRKA vid reducerad transparens — här ska den vara solid och ljus. */
+@media (prefers-reduced-transparency: reduce) and (prefers-color-scheme: light) {
+  header.landing-header {
+    background-color: #F7F8FA !important;
+  }
+}

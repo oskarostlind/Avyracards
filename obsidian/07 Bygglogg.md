@@ -1,11 +1,98 @@
 ---
 skapad: 2026-08-10
-uppdaterad: 2026-08-11
+uppdaterad: 2026-12-10
 ---
 
 # Bygglogg
 
 Logg över autonoma byggsessioner. Nyast överst.
+
+---
+
+## 2026-12-10 — Ny startsida, riktning B (branch `design/landing-b`)
+
+Designlyftets första steg enligt [[12 Plan – E2E-tester & designlyft]]. Bara
+presentationslagret för `/`; app-redirecten, metadata och JSON-LD orörda.
+
+- `src/components/landing/home-view.tsx`: hero ("Dela *rätt version* av dig.
+  Varje gång."), två telefoner + kortet, problemsektionen, "Så enkelt är det"
+  (`#how-it-works`), FAQ (`#faq`) och mörkt CTA-band.
+- **Telefonerna visar medgrundarnas riktiga profiler** (Oskar vänster, Arvid
+  höger) som statisk ögonblicksbild i `src/data/landing-founders.ts`. Växeln
+  Social/Business vänder båda. Teman ur de riktiga mallarna (Midnight Aurora /
+  Trust). `profile-phone.tsx` speglar publika profilen med samma byggstenar
+  (getLinkButtonAppearance, AvatarFrame, DisplayName, getCardSurfaceStyle,
+  LinkIcon) och skalar ned en 360 px bred profil i telefonen.
+- Bilder: beskurna 320 px webp i `public/landing/` (Oskars bild beskuren så att
+  barnet på originalet inte syns; Arvids business-bild beskuren ovanför
+  Hilti-jackan).
+- **Ljust/mörkt läge**: ljust standard, mörkt via `prefers-color-scheme`.
+  Färgvariabler på `.landing-b` i `src/styles/landing.css`. Headern får ljus
+  variant bara på `/` (navbar-client); sidfoten är oförändrat mörk och ligger
+  direkt under det mörka CTA-bandet i båda lägena.
+- Typsnitt: egen liten `landing.css` (Instrument Serif normal+kursiv, Manrope/
+  Sora/Inter latin) i stället för hela `profile-fonts.css`.
+- E2E: ny `e2e/specs/landing.spec.ts` (växeln, "Se profilen"-länkar, ingen
+  horisontell scroll, skärmdumpar ljus/mörk × mobil/desktop + svep till Arvid).
+  `public-pages.spec.ts`: rubrikkontrollen läser de nya nycklarna.
+- Verifierat: vitest 535/535, `tsc --noEmit` 0 fel, hela E2E-sviten 127 gröna
+  (24 skip = Nivå 2-fixme + mobil-only-test i desktop).
+## 2026-12-10 — Buggfixar från E2E-sviten (branch `fix/auth-redirect-logout-tab`)
+
+Utgår från `test/playwright-e2e`. Minsta möjliga ändring per bugg — appen i
+iOS är en WebView mot live-sajten, så allt som når main når alla direkt.
+
+1. **Open redirect efter inloggning — fixad.** Ny ren hjälpare
+   `src/lib/safe-callback-url.ts` (`safeCallbackUrl(raw, fallback="/dashboard")`)
+   släpper bara igenom interna relativa sökvägar; `login-form.tsx` använder
+   den (värdet går även vidare till Apple-knapparna). 64 Vitest-fall + E2E
+   med sex attackvarianter. Övriga ställen med callbackUrl granskade: alla
+   bygger värdet själva av fasta interna sökvägar; middleware har redan egen
+   origin-kontroll.
+2. **`?tab=profile` tappades efter "Spara ändringar" — fixad.**
+   `dashboard-shell.tsx` skickade `window.history.state` till `replaceState`,
+   så Next 14 hoppade över URL-synken och `router.refresh()` skrev tillbaka
+   `/dashboard`. Nu `null`.
+3. **Utloggning som studsar — EJ fixad, fixme kvar.** `signOut()` i
+   next-auth/react avslutar redan med hård navigering, men ett prefetch-svar
+   som landar mellan signout-svaret och sidbytet sätter tillbaka kakan
+   (reproducerat 8 av 10). Riktig fix kräver att middleware slutar skicka
+   förnyad sessionskaka på prefetch/RSC-anrop, eller server-side
+   återkallning (schemaändring). Ska verifieras i iOS-WebViewen innan.
+
+Verifiering: `npx vitest run` grön, `tsc --noEmit` 0 fel, hela E2E-sviten
+grön i upprepade körningar (fixme: Nivå 2 + utloggningstestet).
+
+---
+
+## 2026-12-10 — E2E-svit med Playwright (branch `test/playwright-e2e`)
+
+Skyddsnät inför designlyftet enligt [[12 Plan – E2E-tester & designlyft]].
+Testar beteende, inte utseende — selektorer via roll/label/text (svenska
+strängar slås upp i `src/i18n/messages/sv.ts`). Inga ändringar i `src/`.
+
+- `playwright.config.ts` + `e2e/`: projekten **mobil** (390×844, touch) och
+  **desktop** (1440×900), Chromium. `webServer` = `next build` + `next start`
+  på port 3100 mot lokal Postgres.
+- Databasvakt: config + `global-setup.ts` avbryter om `DATABASE_URL` inte är
+  localhost/127.0.0.1. Alla känsliga env-variabler sätts till dummy/tomt i
+  `e2e/env.ts` så att `.env.local` aldrig läcker in i testservern.
+- Schemat synkas med `prisma db push` — **`migrate deploy` kan inte bygga en
+  tom databas** (Order/Card/Product m.fl. skapas aldrig i någon migration).
+- Idempotent seed (`e2e/seed.ts`), eget testkonto per spec och projekt,
+  inloggning via UI en gång per konto (`e2e/.auth/`, gitignorerad).
+- Nivå 1 täckt: publika sidor, auth, länkar, profil, läge, teman, publik
+  profil + vCard, kortclaim, onboarding, referensskärmdumpar. Nivå 2 som
+  `test.fixme`.
+- `npm run test:e2e` / `test:e2e:ui`. CI: `.github/workflows/e2e.yml`.
+- Resultat lokalt: 3 körningar i rad gröna, 47 pass + 11 fixme per projekt.
+
+**Buggar hittade (ej fixade, fixme-tester finns):**
+1. Open redirect: `/login?callbackUrl=https://extern.sajt` skickar användaren
+   dit efter inloggning (`login-form.tsx` validerar inte callbackUrl).
+2. Utloggning kan "studsa": middleware förnyar sessionskakan på varje svar,
+   så ett prefetch-anrop som är i luften vid signOut återupplivar sessionen.
+3. `?tab=profile` försvinner ur dashboard-URL:en efter "Spara ändringar".
 
 ---
 

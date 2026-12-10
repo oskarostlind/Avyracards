@@ -17,3 +17,9 @@ prisma/dev.db
 
 # Vercel
 .vercel
+
+# Playwright (E2E)
+/playwright-report/
+/test-results/
+/e2e/.auth/
+/blob-report/

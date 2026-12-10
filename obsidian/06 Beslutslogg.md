@@ -14,6 +14,7 @@ Logga beslut här med datum + varför, så slipper vi återuppfinna resonemang.
 | 2026-08-10 | "AI Rekommenderar"-arkitekturlistan → efter lansering | Osynlig för användare, inget App Review-krav |
 | 2026-08-10 | Autonom schemalagd byggsession skapad (var 4:e timme, ~30 min/session) | Oskar granskar i efterhand; sessionerna klonar från GitHub, pushar till main → Vercel autodeploy. Trigger-ID: trig_01Aw6uphpBBKQS8117pDQnwD |
 | 2026-08-10 | Transaktionsmail bör flyttas till Resend (avyracards.se ej verifierad där ännu) | Resend Pro finns nu; bättre leverans + spårning än Strato-SMTP |
+| 2026-12-10 | Säkerhetsfix: `callbackUrl` efter inloggning valideras med `safeCallbackUrl` (`src/lib/safe-callback-url.ts`) — bara interna relativa sökvägar, annars `/dashboard`. Ny kod som navigerar efter inlogg/registrering ska använda samma hjälpare | Open redirect: `/login?callbackUrl=https://…` skickade användaren till extern sajt efter inloggning (phishing-risk). Branch `fix/auth-redirect-logout-tab` |
 
 ## Blockers för autonoma sessioner
 
