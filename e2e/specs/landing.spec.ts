@@ -9,8 +9,10 @@ import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect, t } from "../fixtures";
 import { LANDING_FOUNDERS } from "../../src/data/landing-founders";
+import { buildDemoProfile } from "../../src/data/landing-demo";
 
 const [OSKAR, ARVID] = LANDING_FOUNDERS;
+const DEMO = buildDemoProfile(t);
 const STEP_TITLES = [1, 2, 3, 4].map((n) => t(`home.seq${n}Title`));
 
 /** Scrolla så att sekvensen står på framsteget p (0–1). */
@@ -49,6 +51,14 @@ test.describe("startsidans hero", () => {
     const steps = page.getByTestId("landing-sequence").getByRole("list", { name: t("home.seqStepsLabel") });
     await expect(steps.getByRole("listitem")).toHaveCount(4);
     await expect(activeStep(page)).toHaveText(STEP_TITLES[0]);
+
+    // Scenen (aria-hidden, därför toBeAttached) visar demoanvändaren, inte grundarna.
+    const scene = page.getByTestId("landing-sequence");
+    await expect(scene.getByText(DEMO.name, { exact: true }).first()).toBeAttached();
+    await expect(scene.getByText(`avyracards.se/u/${DEMO.username}`).first()).toBeAttached();
+    await expect(scene.getByText(`${DEMO.business.jobTitle} · ${DEMO.business.companyName}`).first()).toBeAttached();
+    await expect(scene.getByText(DEMO.social.bio, { exact: true }).first()).toBeAttached();
+    await expect(scene.getByText(LANDING_FOUNDERS[0].name, { exact: true })).toHaveCount(0);
 
     const seen: string[] = [];
     for (let i = 0; i <= 40; i++) {
