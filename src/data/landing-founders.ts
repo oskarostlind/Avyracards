@@ -14,11 +14,9 @@ import { BUSINESS_TEMPLATES } from "@/data/theme-templates-business";
  * - Inga telefonnummer eller mejladresser.
  * - Samma tema för båda personerna per läge, så att helheten håller ihop.
  *
- * Bilderna är beskurna och optimerade kopior i public/landing/ (320 px webp):
- * - oskar.webp: tätt beskuren ur profilbilden så att bara Oskar syns (på
- *   originalet finns ett barn med — det ska inte ut på startsidan).
- * - arvid-business.webp: beskuren ovanför jackan, arbetsgivarens logga syns
- *   inte (samma skäl som ovan).
+ * Bilderna är optimerade kopior i public/landing/ (webp) av deras
+ * business-profilbilder, obeskurna (ägarens val 2026-12-10). Samma bild
+ * används i båda lägena.
  * Byt bild genom att ersätta filen, sökvägen kan stå kvar.
  */
 
@@ -89,7 +87,7 @@ export const LANDING_FOUNDERS: readonly [LandingFounder, LandingFounder] = [
     username: "arvid",
     name: "Arvid Hagring",
     social: {
-      avatar: "/landing/arvid-social.webp",
+      avatar: "/landing/arvid.webp",
       bio: "Co-founder, AVYRA. Building digital identity.",
       links: [
         { title: "Instagram", url: "https://www.instagram.com/ahagring/" },
@@ -98,7 +96,7 @@ export const LANDING_FOUNDERS: readonly [LandingFounder, LandingFounder] = [
       ],
     },
     business: {
-      avatar: "/landing/arvid-business.webp",
+      avatar: "/landing/arvid.webp",
       jobTitle: "Co-founder",
       companyName: "AVYRA",
       location: "Norrköping",
