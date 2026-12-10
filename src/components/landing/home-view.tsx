@@ -18,7 +18,7 @@ import "@/styles/landing.css";
  *
  * 1. Hero: rubrik, brödtext, CTA:er och trust-raden (oförändrad copy).
  * 2. Scrollsekvensen Design → Scan → Share → Save (LandingSequence) visar hur
- *    det funkar med medgrundarens riktiga profil i premiumteman. Den ersätter
+ *    det funkar med demoanvändarens riktiga profil och egna teman. Den ersätter
  *    både det gamla 3D-kortet + "Alex"-telefonen och tidslinjen "Så funkar
  *    det" (samma budskap) — sektionen bär därför id="how-it-works".
  * 3. Grundarnas profiler (FoundersSection), sedan problem, kärnkoncept, FAQ

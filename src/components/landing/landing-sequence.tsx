@@ -1,12 +1,13 @@
 "use client";
 
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Image from "next/image";
 import { Check, Lock, Wifi } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { useT } from "@/i18n/client";
 import { useHeaderBottom } from "@/hooks/useHeaderBottom";
-import { DESIGN_THEMES, LANDING_FOUNDERS, LANDING_THEMES } from "@/data/landing-founders";
+import { buildDemoProfile, DEMO_THEMES, DESIGN_STEPS } from "@/data/landing-demo";
+import type { LandingFounder } from "@/data/landing-founders";
 import { PhoneShell, ProfileScreen, PHONE_H, PHONE_W } from "@/components/landing/profile-phone";
 
 /**
@@ -31,9 +32,9 @@ import { PhoneShell, ProfileScreen, PHONE_H, PHONE_W } from "@/components/landin
  *   som är helt övertäckta (klassen .landing-paused i src/styles/landing.css).
  */
 
-const [OSKAR] = LANDING_FOUNDERS;
-const OSKAR_SOCIAL = LANDING_THEMES.oskar.SOCIAL.theme;
-const OSKAR_BUSINESS = LANDING_THEMES.oskar.BUSINESS.theme;
+/** Demoanvändaren Emma Lindberg (avyracards.se/u/emmalindberg), se src/data/landing-demo.ts. */
+const DEMO_SOCIAL = DEMO_THEMES.SOCIAL.theme;
+const DEMO_BUSINESS = DEMO_THEMES.BUSINESS.theme;
 
 /** Scenens logiska mått (px innan skalning). Telefonen är 300 × 624. */
 const STAGE_W = 420;
@@ -78,9 +79,9 @@ function set(el: El | undefined, transform: string, opacity: number, hidden = op
  * steg alltid är en färdig, stillastående bild.
  */
 function applyFrame(els: Els, p: number) {
-  // --- 01 Design: Oskars profil byter tema (aurora → guld → holo) ---------
-  const l1 = ease(seg(p, 0.06, 0.1));
-  const l2 = ease(seg(p, 0.15, 0.19));
+  // --- 01 Design: demoprofilen går från gratismall till sitt eget tema -----
+  const l1 = ease(seg(p, 0.04, 0.08));
+  const l2 = ease(seg(p, 0.11, 0.15));
   const out = ease(seg(p, 0.22, 0.3));
   // Lagren ligger på varandra; nästa tonas in OVANPÅ (ingen mörk dipp).
   set(els.designA0, "none", 1, l1 >= 1);
@@ -404,23 +405,31 @@ function StillStage({ progress }: { progress: number }) {
  */
 const StageContent = memo(function StageContent() {
   const t = useT();
+  // Profilens texter (bio, länkar, rubrik) följer språket.
+  const DEMO = useMemo(() => buildDemoProfile(t), [t]);
   const phoneBox: CSSProperties = { left: PHONE_LEFT, top: PHONE_TOP, width: PHONE_W, height: PHONE_H };
 
   return (
     <>
       {/* Etiketterna ovanför telefonen: temanamn (Design) och lägesväxeln (Share). */}
-      {DESIGN_THEMES.map((c, i) => (
+      {DESIGN_STEPS.map((c, i) => (
         <span
-          key={c.name}
+          key={i}
           data-seq={`chip${i}`}
           className="absolute left-1/2 top-2 inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border border-white/10 bg-white/[0.06] px-4 text-[13px] font-bold text-nordic-secondary backdrop-blur"
           style={{ transform: "translate(-50%, 0)", opacity: i === 0 ? 1 : 0 }}
         >
-          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.theme.accentColor }} />
+          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.premium ? c.theme.accentColor : "#94a3b8" }} />
           {c.name}
-          <span className="rounded-full bg-nordic-accent/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-nordic-accent">
-            {t("home.seqPremium")}
-          </span>
+          {c.premium ? (
+            <span className="rounded-full bg-nordic-accent/15 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-nordic-accent">
+              {t("home.seqPremium")}
+            </span>
+          ) : (
+            <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-[0.1em] text-slate-300">
+              {t("home.seqFree")}
+            </span>
+          )}
         </span>
       ))}
 
@@ -447,9 +456,9 @@ const StageContent = memo(function StageContent() {
       {/* 01 Design — avsändarens telefon */}
       <div data-seq="phoneA" className="absolute" style={phoneBox}>
         <PhoneShell>
-          {DESIGN_THEMES.map((c, i) => (
-            <div key={c.name} data-seq={`designA${i}`} className="absolute inset-0" style={{ opacity: i === 0 ? 1 : 0 }}>
-              <ProfileScreen founder={OSKAR} mode="SOCIAL" theme={c.theme} />
+          {DESIGN_STEPS.map((c, i) => (
+            <div key={i} data-seq={`designA${i}`} className="absolute inset-0" style={{ opacity: i === 0 ? 1 : 0 }}>
+              <ProfileScreen founder={DEMO} mode="SOCIAL" theme={c.theme} />
             </div>
           ))}
         </PhoneShell>
@@ -460,10 +469,10 @@ const StageContent = memo(function StageContent() {
         <PhoneShell>
           <LockScreen />
           <div data-seq="socialB" className="absolute inset-0" style={{ opacity: 0 }}>
-            <ProfileScreen founder={OSKAR} mode="SOCIAL" theme={OSKAR_SOCIAL} />
+            <ProfileScreen founder={DEMO} mode="SOCIAL" theme={DEMO_SOCIAL} />
           </div>
           <div data-seq="bizB" className="absolute inset-0" style={{ opacity: 0, transform: "translateX(100%)" }}>
-            <ProfileScreen founder={OSKAR} mode="BUSINESS" theme={OSKAR_BUSINESS} />
+            <ProfileScreen founder={DEMO} mode="BUSINESS" theme={DEMO_BUSINESS} />
             <span data-seq="tapDot" className="absolute h-14 w-14 rounded-full bg-white/50 ring-4 ring-white/30" style={{ opacity: 0 }} />
           </div>
 
@@ -476,7 +485,7 @@ const StageContent = memo(function StageContent() {
             <Image src="/icon.png" alt="" width={34} height={34} className="rounded-[9px]" />
             <div className="min-w-0 flex-1 leading-tight">
               <div className="text-[12px] font-bold text-white">{t("home.seqNfcTitle")}</div>
-              <div className="truncate text-[12px] text-white/75">avyracards.se/u/{OSKAR.username}</div>
+              <div className="truncate text-[12px] text-white/75">avyracards.se/u/{DEMO.username}</div>
             </div>
           </div>
 
@@ -494,12 +503,12 @@ const StageContent = memo(function StageContent() {
             </span>
             <span className="flex items-center gap-3">
               <span className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full">
-                <Image src={OSKAR.business.avatar} alt="" fill sizes="40px" className="object-cover" />
+                <Image src={DEMO.business.avatar} alt="" fill sizes="40px" className="object-cover" />
               </span>
               <span className="min-w-0 flex-1 leading-tight">
-                <span className="block truncate text-[14px] font-bold text-white">{OSKAR.name}</span>
-                <span className="block truncate text-[12px] text-white/60">
-                  {OSKAR.business.jobTitle} · {OSKAR.business.companyName}
+                <span className="block truncate text-[14px] font-bold text-white">{DEMO.name}</span>
+                <span className="block text-[12px] leading-snug text-white/60">
+                  {DEMO.business.jobTitle} · {DEMO.business.companyName}
                 </span>
               </span>
             </span>
@@ -524,7 +533,7 @@ const StageContent = memo(function StageContent() {
 
       {/* Wallet-passet */}
       <div data-seq="wallet" className="absolute" style={{ left: PHONE_LEFT + 124, top: PHONE_TOP + 404, opacity: 0, transform: "translate(180px, 120px) rotate(9deg)" }}>
-        <WalletPass label={t("home.seqWalletAdded")} />
+        <WalletPass demo={DEMO} label={t("home.seqWalletAdded")} />
       </div>
     </>
   );
@@ -577,9 +586,9 @@ function PlasticCard() {
   );
 }
 
-/** Wallet-passet i Oskars Business-färger (Private Bank). */
-function WalletPass({ label }: { label: string }): ReactNode {
-  const accent = OSKAR_BUSINESS.accentColor;
+/** Wallet-passet i demoprofilens Business-färger. */
+function WalletPass({ demo: DEMO, label }: { demo: LandingFounder; label: string }): ReactNode {
+  const accent = DEMO_BUSINESS.accentColor;
   return (
     <div className="flex flex-col items-start gap-2">
       <span className="inline-flex items-center gap-1.5 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
@@ -589,8 +598,8 @@ function WalletPass({ label }: { label: string }): ReactNode {
       <div
         className="flex w-[180px] flex-col gap-2.5 rounded-[18px] p-3.5"
         style={{
-          background: `linear-gradient(160deg, ${OSKAR_BUSINESS.gradientFrom}, ${OSKAR_BUSINESS.gradientTo})`,
-          color: OSKAR_BUSINESS.textColor,
+          background: `linear-gradient(160deg, ${DEMO_BUSINESS.gradientFrom}, ${DEMO_BUSINESS.gradientTo})`,
+          color: DEMO_BUSINESS.textColor,
           boxShadow: `0 0 0 1px ${accent}55, 0 30px 60px -20px rgba(0,0,0,0.95)`,
         }}
       >
@@ -599,13 +608,13 @@ function WalletPass({ label }: { label: string }): ReactNode {
           <span>Business</span>
         </div>
         <div className="leading-tight">
-          <div className="text-[16px] font-bold">{OSKAR.name}</div>
+          <div className="text-[16px] font-bold">{DEMO.name}</div>
           <div className="text-[11px] opacity-75">
-            {OSKAR.business.jobTitle} · {OSKAR.business.companyName}
+            {DEMO.business.jobTitle} · {DEMO.business.companyName}
           </div>
         </div>
         <div className="self-center rounded-lg bg-white p-1.5">
-          <QRCodeSVG value={`https://avyracards.se/u/${OSKAR.username}`} size={58} level="M" />
+          <QRCodeSVG value={`https://avyracards.se/u/${DEMO.username}`} size={58} level="M" />
         </div>
       </div>
     </div>

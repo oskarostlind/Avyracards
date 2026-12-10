@@ -160,14 +160,3 @@ export const LANDING_THEMES: Record<string, Record<LandingMode, LandingThemeChoi
     BUSINESS: choice(BUSINESS_TEMPLATES, "Creative Director", { frameStyle: "founders" }),
   },
 };
-
-/**
- * Sekvensens steg 01 Design: Oskars Social-profil byter tema tre gånger
- * medan man scrollar (och därmed avatarram: aurora → guld → holo). Sista
- * temat är hans riktiga, samma som mottagaren ser i steg 03.
- */
-export const DESIGN_THEMES: readonly LandingThemeChoice[] = [
-  choice(SOCIAL_TEMPLATES, "Midnight Aurora"),
-  choice(SOCIAL_TEMPLATES, "Champagne"),
-  LANDING_THEMES.oskar.SOCIAL,
-];
