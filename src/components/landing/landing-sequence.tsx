@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { useT } from "@/i18n/client";
 import { buildDemoProfile, DEMO_THEMES, DESIGN_STEPS } from "@/data/landing-demo";
 import { PhoneShell, ProfileScreen } from "@/components/landing/profile-phone";
+import { AfterInteraction } from "@/components/landing/lazy-mount";
 import { bump, ease, placeOver, ScrollSequence, seg, type Els, type SequenceScene, type SetFn } from "@/components/landing/sequence/engine";
 import {
   ContactBanner,
@@ -28,7 +29,7 @@ const DEMO_SOCIAL = DEMO_THEMES.SOCIAL.theme;
 const DEMO_BUSINESS = DEMO_THEMES.BUSINESS.theme;
 
 /** Mitten av varje steg, när scenen står still (stegknapparna scrollar hit). */
-export const STEP_STILLS = [0.17, 0.4, 0.71, 0.96] as const;
+export const STEP_STILLS = [0.2, 0.4, 0.71, 0.96] as const;
 
 /** Element som får byta läge i ett klipp (inte glida) även vid reducerad rörelse. */
 const STEPPED = new Set(["knob"]);
@@ -38,6 +39,8 @@ const REST: Record<string, string> = {
   chip0: "translate(-50%, 0)",
   chip1: "translate(-50%, 0)",
   chip2: "translate(-50%, 0)",
+  chip3: "translate(-50%, 0)",
+  chip4: "translate(-50%, 0)",
   toggle: "translate(-50%, 0)",
   walletChip: "translate(-50%, 0)",
   card: "rotate(-10deg)",
@@ -46,16 +49,18 @@ const REST: Record<string, string> = {
 
 function applyFrame(els: Els, p: number, set: SetFn, r: boolean) {
   // --- 01 Design: demoprofilen går från gratismall till sitt eget tema -----
-  const l1 = ease(seg(p, 0.04, 0.08));
-  const l2 = ease(seg(p, 0.11, 0.15));
+  // Fem teman: varje byte tonas in OVANPÅ föregående lager (ingen mörk
+  // dipp); bytena ligger tätt så att steget inte blir längre än förut.
+  const n = DESIGN_STEPS.length;
   const out = ease(seg(p, 0.22, 0.3));
-  // Lagren ligger på varandra; nästa tonas in OVANPÅ (ingen mörk dipp).
-  set(els.designA0, "none", 1, l1 >= 1);
-  set(els.designA1, "none", l1, l1 < 0.01 || l2 >= 1);
-  set(els.designA2, "none", l2);
-  set(els.chip0, `translate(-50%, ${-8 * l1}px)`, (1 - l1) * (1 - out));
-  set(els.chip1, `translate(-50%, ${8 * (1 - l1) - 8 * l2}px)`, l1 * (1 - l2) * (1 - out));
-  set(els.chip2, `translate(-50%, ${8 * (1 - l2)}px)`, l2 * (1 - out));
+  const fades = Array.from({ length: n }, (_, i) => (i === 0 ? 1 : ease(seg(p, 0.025 + (i - 1) * 0.045, 0.05 + (i - 1) * 0.045))));
+  for (let i = 0; i < n; i++) {
+    const shown = fades[i];
+    const covered = i < n - 1 && fades[i + 1] >= 1;
+    set(els[`designA${i}`], "none", shown, shown < 0.01 || covered);
+    const next = i < n - 1 ? fades[i + 1] : 0;
+    set(els[`chip${i}`], `translate(-50%, ${8 * (1 - shown) - 8 * next}px)`, shown * (1 - next) * (1 - out));
+  }
   // Telefonbytet: avsändarens telefon backar undan åt vänster medan
   // mottagarens glider in — korta sträckor, så att de korsar varandra i
   // bild i stället för att lämna en tom scen mitt i övergången.
@@ -236,7 +241,15 @@ const StageContent = memo(function StageContent() {
         <PhoneShell>
           {DESIGN_STEPS.map((c, i) => (
             <div key={i} data-seq={`designA${i}`} className="absolute inset-0" style={{ opacity: i === 0 ? 1 : 0 }}>
-              <ProfileScreen founder={DEMO} mode="SOCIAL" theme={c.theme} />
+              {/* Dolda teman (och deras typsnitt) monteras först när besökaren
+                  börjar scrolla — första skärmen ska inte bli tyngre. */}
+              {i === 0 ? (
+                <ProfileScreen founder={DEMO} mode="SOCIAL" theme={c.theme} />
+              ) : (
+                <AfterInteraction>
+                  <ProfileScreen founder={DEMO} mode="SOCIAL" theme={c.theme} />
+                </AfterInteraction>
+              )}
             </div>
           ))}
         </PhoneShell>

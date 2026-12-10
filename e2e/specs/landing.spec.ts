@@ -277,7 +277,7 @@ test.describe("startsidan, referensskärmdumpar", () => {
     await snap(page, testInfo, "start");
 
     for (const [name, p] of [
-      ["01-design", 0.17],
+      ["01-design", 0.2],
       ["02-scan", 0.4],
       ["03-share", 0.71],
       ["04-save", 0.96],
@@ -304,7 +304,7 @@ test.describe("startsidan, referensskärmdumpar", () => {
       await page.goto("/");
       await page.waitForLoadState("networkidle");
       for (const [name, p] of [
-        ["01-design", 0.17],
+        ["01-design", 0.2],
         ["02-scan", 0.4],
         ["03-share", 0.71],
         ["04-save", 0.96],
