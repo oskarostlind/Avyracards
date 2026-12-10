@@ -30,14 +30,22 @@ const DEMO_BUSINESS = DEMO_THEMES.BUSINESS.theme;
 /** Mitten av varje steg, när scenen står still (stegknapparna scrollar hit). */
 export const STEP_STILLS = [0.17, 0.4, 0.71, 0.96] as const;
 
+/**
+ * Temabytena i steg 01 (scrollposition start/slut), ett per steg efter det
+ * första, jämnt fördelade över 0,03–0,155.
+ */
+const DESIGN_SWAPS: readonly (readonly [number, number])[] = (() => {
+  const count = DESIGN_STEPS.length - 1;
+  const span = (0.155 - 0.03) / count;
+  return Array.from({ length: count }, (_, i) => [0.03 + i * span, 0.03 + i * span + span * 0.75] as const);
+})();
+
 /** Element som får byta läge i ett klipp (inte glida) även vid reducerad rörelse. */
 const STEPPED = new Set(["knob"]);
 
 /** Viloläget för varje element (där det står när rörelsen är klar). */
 const REST: Record<string, string> = {
-  chip0: "translate(-50%, 0)",
-  chip1: "translate(-50%, 0)",
-  chip2: "translate(-50%, 0)",
+  ...Object.fromEntries(DESIGN_STEPS.map((_, i) => [`chip${i}`, "translate(-50%, 0)"])),
   toggle: "translate(-50%, 0)",
   walletChip: "translate(-50%, 0)",
   card: "rotate(-10deg)",
@@ -45,17 +53,22 @@ const REST: Record<string, string> = {
 };
 
 function applyFrame(els: Els, p: number, set: SetFn, r: boolean) {
-  // --- 01 Design: demoprofilen går från gratismall till sitt eget tema -----
-  const l1 = ease(seg(p, 0.04, 0.08));
-  const l2 = ease(seg(p, 0.11, 0.15));
+  // --- 01 Design: demoprofilen byter tema, tydligt olika utseenden -------
+  // Ett byte per DESIGN_STEPS-steg mellan 0,03 och 0,155; sista temat står
+  // still från 0,155, så stegknappens stillbild (0,17) visar Emmas eget tema.
+  const n = DESIGN_STEPS.length;
   const out = ease(seg(p, 0.22, 0.3));
+  const swaps = DESIGN_SWAPS.map(([a, b]) => ease(seg(p, a, b)));
   // Lagren ligger på varandra; nästa tonas in OVANPÅ (ingen mörk dipp).
-  set(els.designA0, "none", 1, l1 >= 1);
-  set(els.designA1, "none", l1, l1 < 0.01 || l2 >= 1);
-  set(els.designA2, "none", l2);
-  set(els.chip0, `translate(-50%, ${-8 * l1}px)`, (1 - l1) * (1 - out));
-  set(els.chip1, `translate(-50%, ${8 * (1 - l1) - 8 * l2}px)`, l1 * (1 - l2) * (1 - out));
-  set(els.chip2, `translate(-50%, ${8 * (1 - l2)}px)`, l2 * (1 - out));
+  // Ett lager släpps (döljs) först när lagret ovanför täcker helt.
+  for (let i = 0; i < n; i++) {
+    const inI = i === 0 ? 1 : swaps[i - 1];
+    const covered = i < n - 1 && swaps[i] >= 1;
+    set(els[`designA${i}`], "none", inI, covered || inI < 0.01);
+    // Etiketten: in nedifrån när temat tonas in, ut uppåt när nästa kommer.
+    const outI = i < n - 1 ? swaps[i] : 0;
+    set(els[`chip${i}`], `translate(-50%, ${8 * (1 - inI) - 8 * outI}px)`, inI * (1 - outI) * (1 - out));
+  }
   // Telefonbytet: avsändarens telefon backar undan åt vänster medan
   // mottagarens glider in — korta sträckor, så att de korsar varandra i
   // bild i stället för att lämna en tom scen mitt i övergången.

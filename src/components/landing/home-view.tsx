@@ -11,6 +11,7 @@ import { useT } from "@/i18n/client";
 import { AppStoreLink } from "@/components/app-store-link";
 import { LandingSequence } from "@/components/landing/landing-sequence";
 import { FoundersSection } from "@/components/landing/founders-section";
+import { ThemeGallery } from "@/components/landing/theme-gallery";
 import "@/styles/landing.css";
 import { CtaBlock, Eyebrow, FinalCta, HeroBadge, HeroGlow, PrimaryCta, SecondaryCta, SectionTitle, TrustRow } from "@/components/landing/ui";
 
@@ -101,6 +102,9 @@ export function HomeView() {
       <CtaBlock title={t("home.seqCtaTitle")} body={t("home.seqCtaBody")} href="/get-started" label={t("home.ctaCreate")} />
 
       <div className="mx-auto flex max-w-6xl flex-col gap-0 px-4 md:px-8">
+        {/* ---------------------------------------- TEMAGALLERI: DIN STIL */}
+        <ThemeGallery />
+
         {/* ------------------------------------------------------ GRUNDARNA */}
         <FoundersSection />
 

@@ -9,7 +9,7 @@ import path from "node:path";
 import type { Page, TestInfo } from "@playwright/test";
 import { test, expect, t } from "../fixtures";
 import { LANDING_FOUNDERS } from "../../src/data/landing-founders";
-import { buildDemoProfile } from "../../src/data/landing-demo";
+import { buildDemoProfile, GALLERY_THEMES } from "../../src/data/landing-demo";
 
 const [OSKAR, ARVID] = LANDING_FOUNDERS;
 const DEMO = buildDemoProfile(t);
@@ -261,6 +261,42 @@ test.describe("medgrundarnas profiler", () => {
   });
 });
 
+test.describe("temagalleriet", () => {
+  test("Emma i alla galleriteman, med namn och gratis/premium, laddas först nära bild", async ({ page }) => {
+    await page.goto("/");
+    const gallery = page.getByTestId("theme-gallery");
+    await expect(gallery.getByRole("heading", { name: t("home.galleryTitle") })).toBeAttached();
+    const items = gallery.getByTestId("gallery-item");
+    await expect(items).toHaveCount(GALLERY_THEMES.length);
+    // Långt ovanför: platshållare, inga profiler renderade än.
+    await expect(gallery.getByText(DEMO.name, { exact: true })).toHaveCount(0);
+
+    await gallery.scrollIntoViewIfNeeded();
+    await expect(gallery.getByText(DEMO.name, { exact: true })).toHaveCount(GALLERY_THEMES.length);
+    for (const [i, g] of GALLERY_THEMES.entries()) {
+      const item = items.nth(i);
+      await expect(item).toContainText(g.name);
+      await expect(item).toContainText(g.premium ? t("home.seqPremium") : t("home.seqFree"));
+    }
+  });
+
+  test("raden scrollar i sidled utan att sidan får horisontell scroll", async ({ page }) => {
+    await page.goto("/");
+    const gallery = page.getByTestId("theme-gallery");
+    await gallery.scrollIntoViewIfNeeded();
+    const row = gallery.getByRole("list", { name: t("home.galleryListLabel") });
+    const before = await row.evaluate((el) => el.scrollLeft);
+    const next = gallery.getByRole("button", { name: t("home.galleryNext") });
+    if (await next.isVisible()) {
+      await next.click();
+    } else {
+      await row.evaluate((el) => el.scrollBy({ left: 324 }));
+    }
+    await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
 /* ------------------------------------------------- REFERENSSKÄRMDUMPAR */
 
 async function snap(page: Page, testInfo: TestInfo, name: string) {
@@ -287,6 +323,12 @@ test.describe("startsidan, referensskärmdumpar", () => {
       await page.waitForTimeout(2400);
       await snap(page, testInfo, name);
     }
+
+    const gallery = page.getByTestId("theme-gallery");
+    await gallery.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(600);
+    await page.evaluate(() => document.fonts.ready);
+    await snap(page, testInfo, "temagalleri");
 
     const toggle = page.getByRole("group", { name: t("home.phoneToggleLabel") });
     await toggle.scrollIntoViewIfNeeded();

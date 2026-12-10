@@ -76,11 +76,37 @@ export const DEMO_THEMES: Record<LandingMode, DesignStep> = {
 };
 
 /**
- * Steg 01 Design: från standard till premium. Emma börjar i en enkel
- * gratismall, går via en till och landar i sitt premiumtema med animerad ram.
+ * Steg 01 Design: samma profil i tydligt olika utseenden (Arvids feedback
+ * 2026-12-10: "mer variation på korten"). Ljust → färgstarkt → serif →
+ * neon → Emmas eget premiumtema, så att besökaren ser att utseendet går att
+ * byta helt: bakgrund, knappar, typsnitt och ram. Sista steget är alltid
+ * DEMO_THEMES.SOCIAL så att resten av sekvensen hänger ihop.
+ * Inget guld (Champagne/metallic/gold-ram) enligt designreglerna.
  */
 export const DESIGN_STEPS: readonly DesignStep[] = [
   template(SOCIAL_TEMPLATES, "Clean Slate"),
-  template(SOCIAL_TEMPLATES, "Midnight"),
+  template(SOCIAL_TEMPLATES, "Soft Pop"),
+  template(SOCIAL_TEMPLATES, "Editorial"),
+  template(SOCIAL_TEMPLATES, "Tokyo Neon"),
   DEMO_THEMES.SOCIAL,
+];
+
+/**
+ * Temagalleriet "Samma profil. Din stil." under sekvensen: Emma i åtta
+ * riktiga mallar (två gratis, sex premium), valda för att se så olika ut som
+ * möjligt (färg, outline/sticker/holo/pixel/liquid, sans/display/mono).
+ * Granskade i skärmdump 2026-12-10: Atelier och Espresso valdes bort (ghost-
+ * resp. brun outline-knapp blev svårläst på profilens mörka kort, Espresso
+ * gick dessutom åt guld); Midnight blev för blek bredvid de andra. Inga
+ * guldteman.
+ */
+export const GALLERY_THEMES: readonly DesignStep[] = [
+  template(SOCIAL_TEMPLATES, "Startup"),
+  template(SOCIAL_TEMPLATES, "Sticker Club"),
+  template(SOCIAL_TEMPLATES, "Evergreen"),
+  template(SOCIAL_TEMPLATES, "Y2K Chrome"),
+  template(SOCIAL_TEMPLATES, "Ember"),
+  template(SOCIAL_TEMPLATES, "Arcade"),
+  template(SOCIAL_TEMPLATES, "Nordic Frost"),
+  template(SOCIAL_TEMPLATES, "Velvet"),
 ];
