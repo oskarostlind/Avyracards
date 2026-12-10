@@ -9,6 +9,37 @@ Logg över autonoma byggsessioner. Nyast överst.
 
 ---
 
+## 2026-12-10 — Ny startsida, riktning B (branch `design/landing-b`)
+
+Designlyftets första steg enligt [[12 Plan – E2E-tester & designlyft]]. Bara
+presentationslagret för `/`; app-redirecten, metadata och JSON-LD orörda.
+
+- `src/components/landing/home-view.tsx`: hero ("Dela *rätt version* av dig.
+  Varje gång."), två telefoner + kortet, problemsektionen, "Så enkelt är det"
+  (`#how-it-works`), FAQ (`#faq`) och mörkt CTA-band.
+- **Telefonerna visar medgrundarnas riktiga profiler** (Oskar vänster, Arvid
+  höger) som statisk ögonblicksbild i `src/data/landing-founders.ts`. Växeln
+  Social/Business vänder båda. Teman ur de riktiga mallarna (Midnight Aurora /
+  Trust). `profile-phone.tsx` speglar publika profilen med samma byggstenar
+  (getLinkButtonAppearance, AvatarFrame, DisplayName, getCardSurfaceStyle,
+  LinkIcon) och skalar ned en 360 px bred profil i telefonen.
+- Bilder: beskurna 320 px webp i `public/landing/` (Oskars bild beskuren så att
+  barnet på originalet inte syns; Arvids business-bild beskuren ovanför
+  Hilti-jackan).
+- **Ljust/mörkt läge**: ljust standard, mörkt via `prefers-color-scheme`.
+  Färgvariabler på `.landing-b` i `src/styles/landing.css`. Headern får ljus
+  variant bara på `/` (navbar-client); sidfoten är oförändrat mörk och ligger
+  direkt under det mörka CTA-bandet i båda lägena.
+- Typsnitt: egen liten `landing.css` (Instrument Serif normal+kursiv, Manrope/
+  Sora/Inter latin) i stället för hela `profile-fonts.css`.
+- E2E: ny `e2e/specs/landing.spec.ts` (växeln, "Se profilen"-länkar, ingen
+  horisontell scroll, skärmdumpar ljus/mörk × mobil/desktop + svep till Arvid).
+  `public-pages.spec.ts`: rubrikkontrollen läser de nya nycklarna.
+- Verifierat: vitest 535/535, `tsc --noEmit` 0 fel, hela E2E-sviten 127 gröna
+  (24 skip = Nivå 2-fixme + mobil-only-test i desktop).
+
+---
+
 ## 2026-12-10 — E2E-svit med Playwright (branch `test/playwright-e2e`)
 
 Skyddsnät inför designlyftet enligt [[12 Plan – E2E-tester & designlyft]].

@@ -51,3 +51,15 @@ Markera som `test.fixme` med kort kommentar i stället för att bygga halvdana m
 
 ## Nästa steg efter detta
 Designlyft av landningssidan: 2–3 riktningar tas fram som utkast, vald riktning byggs på egen branch med sviten som grind.
+
+## Vald riktning: B "Rätt version av dig" (2026-12-10)
+Byggs på branchen `design/landing-b` (Vercel-preview), aldrig direkt mot `main`.
+- **Riktning B** valdes bland utkasten (designkälla: B-Ljus/B-Mörk/B-Mobil-*).
+- **Telefonerna visar medgrundarnas riktiga profiler**: Oskar (`/u/oskar`) och
+  Arvid (`/u/arvid`), statisk kuraterad data i `src/data/landing-founders.ts`.
+  Business-läget visar "Co-founder" (inte arbetsgivarna), inga telefonnummer
+  eller mejl. En växel vänder båda telefonerna; på mobil sveps de i sidled.
+- **Ljust och mörkt läge**: ljust är standard, mörkt följer systemet. Bara
+  startsidan (och headern på `/`) påverkas; övriga sidor är oförändrat mörka.
+- Grinden gäller: sviten grön + nya landningstester innan merge.
+- Öppet: Oskars profilbild bör bytas mot ett riktigt porträtt (se bygglogg).
