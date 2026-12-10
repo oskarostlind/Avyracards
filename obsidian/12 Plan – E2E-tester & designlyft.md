@@ -52,7 +52,8 @@ Markera som `test.fixme` med kort kommentar i stället för att bygga halvdana m
 ## Nästa steg efter detta
 Designlyft av landningssidan: 2–3 riktningar tas fram som utkast, vald riktning byggs på egen branch med sviten som grind.
 
-## Vald riktning: B "Rätt version av dig" (2026-12-10)
+## ~~Vald riktning: B "Rätt version av dig"~~ (2026-12-10, BACKAD)
+Gick live och backades samma dag (PR #19) efter Arvids feedback. Kvar som historik.
 Byggs på branchen `design/landing-b` (Vercel-preview), aldrig direkt mot `main`.
 - **Riktning B** valdes bland utkasten (designkälla: B-Ljus/B-Mörk/B-Mobil-*).
 - **Telefonerna visar medgrundarnas riktiga profiler**: Oskar (`/u/oskar`) och
@@ -63,3 +64,15 @@ Byggs på branchen `design/landing-b` (Vercel-preview), aldrig direkt mot `main`
   startsidan (och headern på `/`) påverkas; övriga sidor är oförändrat mörka.
 - Grinden gäller: sviten grön + nya landningstester innan merge.
 - Öppet: Oskars profilbild bör bytas mot ett riktigt porträtt (se bygglogg).
+
+## Ny riktning (2026-12-10): mörk, scrollsekvens + uppsnyggade grundarprofiler
+Byggs på `design/landing-sequence`; **allt via Vercel-preview innan något går live**.
+- Varumärkets mörka färger (`nordic-primary`, ljus text, turkos accent, Manrope).
+  Ingen ljus variant, ingen serif, headern orörd.
+- Hero: befintlig rubrik + CTA, följt av en scrollstyrd sekvens
+  **Design → Scan → Share → Save** (sticky-scen i kod, ingen film, ingen
+  scroll-kapning). Ersätter också tidslinjen "Så funkar det".
+- Grundarprofilerna (Oskar, Arvid) i premiumteman med animerade ramar och
+  namneffekter — startsidan ska sälja premium. Samma telefonkomponent i
+  sekvensen och i grundarsektionen.
+- Grinden gäller: sviten grön + landningstesterna (`e2e/specs/landing.spec.ts`).

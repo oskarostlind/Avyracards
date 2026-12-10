@@ -9,6 +9,39 @@ Logg över autonoma byggsessioner. Nyast överst.
 
 ---
 
+## 2026-12-10 — Ny hero: scrollsekvens Design/Scan/Share/Save (branch `design/landing-sequence`)
+
+Efter att riktning B backats (Arvids feedback: ljust krockade med resten av
+sajten, profilerna var tråkiga, han ville ha en "video" av hur det funkar).
+Bara presentationslagret för `/`; app-redirecten, metadata, JSON-LD, header
+och footer orörda. Mörka färgerna, Manrope, ingen serif.
+
+- **Hero**: samma rubrik/brödtext/CTA:er/trust-rad. 3D-kortet och
+  "Alex"-telefonen borta.
+- **Sekvensen** (`landing-sequence.tsx`): hög sektion + sticky-scen, scrollens
+  framsteg 0–1 driver fyra steg (passiv scroll-lyssnare + rAF, bara
+  transform/opacity, ingen scroll-kapning, inga nya beroenden). 01 Design:
+  Oskars profil byter tema Midnight Aurora → Champagne → Y2K Chrome (ramarna
+  aurora → guld → holo). 02 Scan: kortet blippas mot mottagarens låsskärm,
+  NFC-våg + notis "avyracards.se/u/oskar". 03 Share: profilen öppnas och
+  sveper Social → Business. 04 Save: "Spara kontakt" trycks, kontakten sparas,
+  Wallet-pass glider in. Sedan CTA "Din tur."
+  Stegen är en `<ol>` med `aria-current="step"`; scenen `aria-hidden`.
+  Reducerad rörelse: fyra statiska kort med scenen frusen mitt i varje steg.
+  Ramarnas animationer pausas utanför bild (`.landing-paused`).
+- **"Så funkar det"-tidslinjen borttagen**: sekvensen säger samma sak och bär
+  nu `id="how-it-works"`.
+- **Grundarna** (`founders-section.tsx`): "Vi använder det själva.", Oskar
+  och Arvid, växel Social/Business, scroll-snap på mobil, "Se profilen".
+  Teman: Oskar Y2K Chrome / Private Bank, Arvid Liquid / Creative Director,
+  Founders-ram i Business. Mallar med "Spara kontakt" under 4,5:1 uteslutna.
+- E2E: `e2e/specs/landing.spec.ts` (CTA utan scroll, stegordning, reducerad
+  rörelse, växeln, länkar, ingen horisontell scroll, referensskärmdumpar).
+  Hela sviten grön (137 passerade, 18 överhoppade), vitest 599/599, tsc 0 fel.
+- Ej verifierat: riktig iPhone/Safari och scrollkänslan med fingret.
+
+---
+
 ## 2026-12-10 — Ny startsida, riktning B (branch `design/landing-b`)
 
 Designlyftets första steg enligt [[12 Plan – E2E-tester & designlyft]]. Bara
