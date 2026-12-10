@@ -9,6 +9,34 @@ Logg över autonoma byggsessioner. Nyast överst.
 
 ---
 
+## 2026-12-10 — Buggfixar från E2E-sviten (branch `fix/auth-redirect-logout-tab`)
+
+Utgår från `test/playwright-e2e`. Minsta möjliga ändring per bugg — appen i
+iOS är en WebView mot live-sajten, så allt som når main når alla direkt.
+
+1. **Open redirect efter inloggning — fixad.** Ny ren hjälpare
+   `src/lib/safe-callback-url.ts` (`safeCallbackUrl(raw, fallback="/dashboard")`)
+   släpper bara igenom interna relativa sökvägar; `login-form.tsx` använder
+   den (värdet går även vidare till Apple-knapparna). 64 Vitest-fall + E2E
+   med sex attackvarianter. Övriga ställen med callbackUrl granskade: alla
+   bygger värdet själva av fasta interna sökvägar; middleware har redan egen
+   origin-kontroll.
+2. **`?tab=profile` tappades efter "Spara ändringar" — fixad.**
+   `dashboard-shell.tsx` skickade `window.history.state` till `replaceState`,
+   så Next 14 hoppade över URL-synken och `router.refresh()` skrev tillbaka
+   `/dashboard`. Nu `null`.
+3. **Utloggning som studsar — EJ fixad, fixme kvar.** `signOut()` i
+   next-auth/react avslutar redan med hård navigering, men ett prefetch-svar
+   som landar mellan signout-svaret och sidbytet sätter tillbaka kakan
+   (reproducerat 8 av 10). Riktig fix kräver att middleware slutar skicka
+   förnyad sessionskaka på prefetch/RSC-anrop, eller server-side
+   återkallning (schemaändring). Ska verifieras i iOS-WebViewen innan.
+
+Verifiering: `npx vitest run` grön, `tsc --noEmit` 0 fel, hela E2E-sviten
+grön i upprepade körningar (fixme: Nivå 2 + utloggningstestet).
+
+---
+
 ## 2026-12-10 — E2E-svit med Playwright (branch `test/playwright-e2e`)
 
 Skyddsnät inför designlyftet enligt [[12 Plan – E2E-tester & designlyft]].
