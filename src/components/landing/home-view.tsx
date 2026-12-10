@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { ArrowDown, Check, ChevronDown, ShieldCheck, Users } from "lucide-react";
+import { ArrowDown, ChevronDown, ShieldCheck, Users } from "lucide-react";
 import { useIsApp } from "@/hooks/useIsApp";
 import { logIosNativeRuntime } from "@/lib/ios-native-runtime-debug";
 import { useT } from "@/i18n/client";
@@ -12,6 +12,7 @@ import { AppStoreLink } from "@/components/app-store-link";
 import { LandingSequence } from "@/components/landing/landing-sequence";
 import { FoundersSection } from "@/components/landing/founders-section";
 import "@/styles/landing.css";
+import { CtaBlock, Eyebrow, FinalCta, HeroBadge, HeroGlow, PrimaryCta, SecondaryCta, SectionTitle, TrustRow } from "@/components/landing/ui";
 
 /**
  * Startsidan — mörk, "Kortet i fokus" (2026-09-25) med ny hero (2026-12-10):
@@ -63,17 +64,14 @@ export function HomeView() {
     <div className="bg-nordic-primary text-nordic-secondary selection:bg-nordic-accent/30">
       {/* ------------------------------------------------------------ HERO */}
       <section className="relative overflow-hidden px-4 pb-6 pt-10 md:px-8 md:pb-10 md:pt-16">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-10 h-[600px] w-[900px] -translate-x-1/2 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(69,208,193,0.14)_0%,rgba(2,6,23,0)_60%)]"
-        />
+        <HeroGlow />
 
         <div className="relative mx-auto flex max-w-6xl flex-col items-center gap-5 text-center">
-          <span className="inline-flex h-8 items-center gap-2 rounded-full border border-white/10 px-3.5 text-[11px] font-bold uppercase tracking-[0.1em] text-slate-300">
+          <HeroBadge>
             {t("home.badgeNew")}
             <span className="text-nordic-accent">·</span>
             <span className="normal-case tracking-normal">{t("home.badgeFeature")}</span>
-          </span>
+          </HeroBadge>
 
           <h1 className="max-w-4xl text-[44px] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-6xl md:text-[80px]">
             {t("home.heroLine1")} {t("home.heroLine2")} {t("home.heroLine3")}
@@ -84,25 +82,13 @@ export function HomeView() {
           </p>
 
           <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link
-              href="/get-started"
-              className="inline-flex h-14 items-center justify-center rounded-xl bg-nordic-secondary px-7 text-base font-bold text-nordic-primary transition-[transform,background-color] duration-150 hover:bg-white active:scale-[0.98]"
-            >
-              {t("home.ctaCreate")}
-            </Link>
-            <Link
-              href="#how-it-works"
-              className="inline-flex h-14 items-center justify-center gap-2 rounded-xl border border-white/15 px-6 text-base font-semibold text-nordic-secondary transition-[transform,background-color] duration-150 hover:bg-white/5 active:scale-[0.98]"
-            >
+            <PrimaryCta href="/get-started">{t("home.ctaCreate")}</PrimaryCta>
+            <SecondaryCta href="#how-it-works">
               {t("home.ctaHow")} <ArrowDown className="h-4 w-4" />
-            </Link>
+            </SecondaryCta>
           </div>
 
-          <div className="flex flex-wrap justify-center gap-x-7 gap-y-2 text-[13px] font-semibold text-slate-400">
-            <Trust>{t("home.trust1")}</Trust>
-            <Trust>{t("home.trust2")}</Trust>
-            <Trust>{t("home.trust3")}</Trust>
-          </div>
+          <TrustRow items={[t("home.trust1"), t("home.trust2"), t("home.trust3")]} />
 
           <AppStoreLink campaign="web-home-hero" className="text-xs font-medium" />
         </div>
@@ -112,16 +98,7 @@ export function HomeView() {
       <LandingSequence />
 
       {/* Efter sekvensen: CTA igen, medan bilden sitter kvar. */}
-      <section className="flex flex-col items-center gap-5 px-4 pb-6 pt-10 text-center md:pt-16">
-        <h2 className="text-4xl font-extrabold leading-none tracking-[-0.04em] md:text-5xl">{t("home.seqCtaTitle")}</h2>
-        <p className="max-w-md text-lg leading-relaxed text-slate-400">{t("home.seqCtaBody")}</p>
-        <Link
-          href="/get-started"
-          className="inline-flex h-14 items-center justify-center rounded-xl bg-nordic-accent px-8 text-base font-extrabold text-[#041B18] transition-[transform,filter] duration-150 hover:brightness-110 active:scale-[0.98]"
-        >
-          {t("home.ctaCreate")}
-        </Link>
-      </section>
+      <CtaBlock title={t("home.seqCtaTitle")} body={t("home.seqCtaBody")} href="/get-started" label={t("home.ctaCreate")} />
 
       <div className="mx-auto flex max-w-6xl flex-col gap-0 px-4 md:px-8">
         {/* ------------------------------------------------------ GRUNDARNA */}
@@ -130,9 +107,9 @@ export function HomeView() {
         {/* --------------------------------------------------------- PROBLEM */}
         <section className="grid gap-12 border-y border-white/10 py-16 lg:grid-cols-[1.1fr_1fr] lg:gap-20 lg:py-20">
           <div className="flex flex-col gap-5">
-            <h2 className="text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] md:text-[56px]">
+            <SectionTitle>
               {t("home.problemTitle1")} {t("home.problemTitle2")}
-            </h2>
+            </SectionTitle>
             <p className="max-w-lg text-lg leading-relaxed text-slate-400">{t("home.problemBody")}</p>
             <p className="pt-2 text-xl font-bold tracking-[-0.01em] text-nordic-accent md:text-2xl">
               {t("home.solutionLine")}
@@ -150,12 +127,12 @@ export function HomeView() {
         {/* ---------------------------------------------------- KÄRNKONCEPT */}
         <section className="grid items-center gap-12 py-20 lg:grid-cols-2 lg:gap-20 lg:py-28">
           <div className="flex flex-col gap-6">
-            <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-nordic-accent">{t("home.coreBadge")}</span>
-            <h2 className="text-4xl font-extrabold leading-[1.02] tracking-[-0.04em] md:text-[56px]">
+            <Eyebrow>{t("home.coreBadge")}</Eyebrow>
+            <SectionTitle>
               {t("home.coreTitle1")}
               <br />
               {t("home.coreTitle2")}
-            </h2>
+            </SectionTitle>
             <p className="max-w-md text-lg leading-relaxed text-slate-400">{t("home.coreBody")}</p>
           </div>
 
@@ -203,37 +180,18 @@ export function HomeView() {
         </section>
 
         {/* ------------------------------------------------------ SLUT-CTA */}
-        <section className="flex flex-col items-center gap-6 pb-28 pt-4 text-center">
-          <h2 className="max-w-3xl text-4xl font-extrabold leading-[0.98] tracking-[-0.045em] md:text-7xl">
-            {t("home.finalTitle1")} {t("home.finalTitle2")}
-          </h2>
-          <p className="max-w-xl text-lg leading-relaxed text-slate-400">{t("home.finalBody")}</p>
-          <Link
-            href="/get-started"
-            className="inline-flex h-[60px] items-center justify-center rounded-2xl bg-nordic-accent px-9 text-lg font-extrabold text-[#041B18] transition-[transform,filter] duration-150 hover:brightness-110 active:scale-[0.98]"
-          >
-            {t("home.ctaCreate")}
-          </Link>
+        <FinalCta title={`${t("home.finalTitle1")} ${t("home.finalTitle2")}`} body={t("home.finalBody")} href="/get-started" label={t("home.ctaCreate")}>
           <div className="flex gap-7 text-sm font-semibold">
             <Link href="/social" className="text-nordic-accent hover:text-nordic-accent/80">{t("home.exploreSocial")}</Link>
             <Link href="/business" className="text-nordic-accent hover:text-nordic-accent/80">{t("home.exploreBusiness")}</Link>
           </div>
-        </section>
+        </FinalCta>
       </div>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- DELAR
-
-function Trust({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-2">
-      <Check className="h-3.5 w-3.5 text-nordic-accent" strokeWidth={3} />
-      {children}
-    </span>
-  );
-}
 
 function ProblemRow({
   name,
