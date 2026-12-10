@@ -11,6 +11,7 @@ import { MappedProfileData } from "@/lib/profile-mapper";
 import { BUTTON_INTERACTION_CLASS, getClassicLinkColorStyle, getLinkButtonAppearance } from "@/lib/theme/button-style";
 import { ProfileBackgroundLayer } from "@/components/public-profile/profile-background";
 import { ProfileSafetyActions } from "@/components/public-profile/profile-safety-actions";
+import { useSaveContact } from "@/components/public-profile/save-contact";
 import { AvatarFrame } from "@/components/theme-effects/avatar-frame";
 import { canAnimateCollectibleFrame, isAnimatedBackgroundLocked, isFrameLocked, isNameEffectLocked, validateThemeSettingsForRender } from "@/lib/feature-access";
 import { FounderBadge } from "@/components/collectibles/founder-badge";
@@ -94,22 +95,8 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
   const primaryAction = actions.find(a => a.type === 'vcard');
   const secondaryActions = actions.filter(a => a.type !== 'vcard');
 
-  // --- NYTT: Spårning av vCard nedladdning ---
-  const handleVcardClick = () => {
-    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-    const device = /mobile/i.test(ua) ? "Mobile" : /ipad|tablet/i.test(ua) ? "Tablet" : "Desktop";
-    
-    fetch("/api/analytics", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "CLICK",
-        profileOwnerId: user.id,
-        source: "vcard",
-        device
-      }),
-    }).catch(() => {});
-  };
+  // vCard-spårning och fallback för appars inbyggda webbläsare ligger i hooken.
+  const saveContact = useSaveContact({ vcardUrl: primaryAction?.url ?? null, profileOwnerId: user.id });
 
   return (
     <main className={`min-h-screen font-sans ${bgClass} ${textClass}`} style={pageStyle}>
@@ -176,7 +163,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
                     <a 
                         href={primaryAction.url}
                         download={primaryAction.type === 'vcard' ? `${user.username}.vcf` : undefined}
-                        onClick={primaryAction.type === 'vcard' ? handleVcardClick : undefined}
+                        onClick={primaryAction.type === 'vcard' ? saveContact.onClick : undefined}
                         className={`w-full ${getButtonClass(true)} ${!hasCustomTheme ? 'bg-slate-100 text-slate-900 rounded-xl' : ''}`}
                         style={getButtonStyle(true)}
                     >
@@ -244,6 +231,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
            </div>
         )}
       </div>
+      {saveContact.sheet}
     </main>
   );
 }

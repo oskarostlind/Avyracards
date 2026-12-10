@@ -1045,6 +1045,17 @@ export const en: Messages = {
     poweredBy: "Powered by AvyraCards",
     show: "Show",
     hide: "Hide",
+    saveContact: {
+      title: "Open in your browser to save",
+      body: "This app's built-in browser can't save contacts. Open the page in your regular browser and the contact will be saved right away.",
+      stepMenu: "Tap the ⋯ menu in the corner",
+      stepOpenIos: "Choose “Open in Safari” or “Open in external browser”",
+      stepOpen: "Choose “Open in browser”",
+      copyLink: "Copy link",
+      copied: "Copied!",
+      tryAnyway: "Try saving anyway",
+      close: "Close",
+    },
   },
 
   order: {

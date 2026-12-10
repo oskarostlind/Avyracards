@@ -1046,6 +1046,17 @@ export const sv = {
     poweredBy: "Powered by AvyraCards",
     show: "Visa",
     hide: "Dölj",
+    saveContact: {
+      title: "Öppna i webbläsaren för att spara",
+      body: "Den här appens inbyggda webbläsare kan inte spara kontakter. Öppna sidan i din vanliga webbläsare så sparas kontakten direkt.",
+      stepMenu: "Tryck på ⋯ uppe i hörnet",
+      stepOpenIos: "Välj ”Öppna i Safari” eller ”Öppna i extern webbläsare”",
+      stepOpen: "Välj ”Öppna i webbläsaren”",
+      copyLink: "Kopiera länk",
+      copied: "Kopierad!",
+      tryAnyway: "Försök spara ändå",
+      close: "Stäng",
+    },
   },
 
   order: {

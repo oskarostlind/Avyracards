@@ -12,6 +12,7 @@ import { MappedProfileData } from "@/lib/profile-mapper";
 import { BUTTON_INTERACTION_CLASS, getClassicLinkColorStyle, getLinkButtonAppearance } from "@/lib/theme/button-style";
 import { ProfileBackgroundLayer } from "@/components/public-profile/profile-background";
 import { ProfileSafetyActions } from "@/components/public-profile/profile-safety-actions";
+import { useSaveContact } from "@/components/public-profile/save-contact";
 import { getBodyFontStyle, getHeadingFontStyle } from "@/lib/theme/fonts";
 import "@/styles/profile-fonts.css";
 import { AvatarFrame } from "@/components/theme-effects/avatar-frame";
@@ -82,22 +83,9 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
   const frameStyle = !useCustomTheme || isFrameLocked(savedFrame, premiumAccess) ? 'circle' : savedFrame;
   const nameEffect = useCustomTheme && !isNameEffectLocked(settings.nameEffect, premiumAccess) ? settings.nameEffect : "none";
 
-  // --- NYTT: Spårning av vCard nedladdning ---
-  const handleVcardClick = () => {
-    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-    const device = /mobile/i.test(ua) ? "Mobile" : /ipad|tablet/i.test(ua) ? "Tablet" : "Desktop";
-    
-    fetch("/api/analytics", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: "CLICK",
-        profileOwnerId: user.id,
-        source: "vcard",
-        device
-      }),
-    }).catch(() => {});
-  };
+  // vCard-spårning och fallback för appars inbyggda webbläsare ligger i hooken.
+  const vcardAction = data.actions.find(a => a.type === "vcard");
+  const saveContact = useSaveContact({ vcardUrl: vcardAction?.url ?? null, profileOwnerId: user.id });
 
   return (
     <main className={`min-h-screen ${!useCustomTheme ? (tokens.bg || 'bg-nordic-primary') : ''} ${!useCustomTheme ? (tokens.text || 'text-nordic-secondary') : ''}`} style={pageStyle}>
@@ -134,7 +122,7 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
                       key={action.type}
                       href={action.url}
                       download={action.type === 'vcard' ? `${user.username}.vcf` : undefined}
-                      onClick={action.type === 'vcard' ? handleVcardClick : undefined}
+                      onClick={action.type === 'vcard' ? saveContact.onClick : undefined}
                       className={action.type === 'vcard' ? `w-full py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold text-sm mb-2 ${primaryButtonClass} ${!useCustomTheme ? 'bg-slate-100 text-slate-900' : ''}` : "p-3 rounded-full bg-white/10 hover:bg-white/20 transition-all text-current border border-white/10"}
                       style={action.type === 'vcard' ? primaryStyle : (useCustomTheme ? { borderColor: settings.accentColor, color: settings.textColor } : {})}
                       title={action.label}
@@ -181,6 +169,7 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
           </div>
         )}
       </div>
+      {saveContact.sheet}
     </main>
   );
 }
