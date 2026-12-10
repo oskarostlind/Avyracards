@@ -9,6 +9,31 @@ Logg över autonoma byggsessioner. Nyast överst.
 
 ---
 
+## 2026-12-10 — /social och /business i startsidans stil (branch `design/landing-sequence`)
+
+Medgrundarens ursprungliga invändning: sidorna matchade inte varandra. Nu är
+startsidan, /social och /business ett syskonpar. Bara presentationslagret;
+metadata/JSON-LD i serverskalen, header och footer orörda.
+
+- **Utbrutet och delat:** sekvensmotorn (`landing/sequence/engine.tsx`:
+  sticky-scen, rAF, stegknappar, scroll-hint, Minska rörelse), scenens delar
+  (`sequence/scene-parts.tsx`: låsskärm, kort, NFC-våg, notis, kontakt, Wallet)
+  och stilbyggstenarna (`landing/ui.tsx`: rubrik, etikett, knappar, trust-rad,
+  kort, CTA-block, slut-CTA, radlista). Startsidan använder samma delar och
+  ser ut och beter sig som förut (testerna oförändrat gröna).
+- **/social:** hero med Emma i Social-läge, sekvens i 3 steg (Dela → Länkar
+  → Spara), problem + "Dela det som är du", NFC-kort med länk till /order,
+  slut-CTA. **/business:** hero med Emma i Business-läge, sekvens (Blippa →
+  Spara kontakt + boka → Följ upp, statistiken speglad från analytics-view
+  med påhittade exempelvärden och etiketten "Exempelvärden"), problem +
+  funktioner, kortet, statistik + integritet, slut-CTA.
+- Struket: gamla mock-telefonerna (Alex Music, Erik Svensson), exempelkorten
+  (student/resenär/vän), "Så delar du"-korten (in i sekvensen), mock-kortet
+  "Verifierad" och statistik-mockupen (in i sekvensen).
+- E2E: `e2e/specs/subpages.spec.ts`. Hela sviten grön.
+
+---
+
 ## 2026-12-10 — Ny hero: scrollsekvens Design/Scan/Share/Save (branch `design/landing-sequence`)
 
 Efter att riktning B backats (Arvids feedback: ljust krockade med resten av

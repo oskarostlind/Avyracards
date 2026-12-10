@@ -76,3 +76,10 @@ Byggs på `design/landing-sequence`; **allt via Vercel-preview innan något går
   namneffekter — startsidan ska sälja premium. Samma telefonkomponent i
   sekvensen och i grundarsektionen.
 - Grinden gäller: sviten grön + landningstesterna (`e2e/specs/landing.spec.ts`).
+
+## Steg 2 (2026-12-10): /social och /business i samma stil
+Samma branch (`design/landing-sequence`), så att en preview visar helheten.
+Sekvensmotorn, scenens delar och stilbyggstenarna är utbrutna och delas av
+alla tre sidorna. /social och /business har var sin hero med demoanvändaren
+Emma Lindberg i rätt läge och en kort sekvens i tre steg. Grind: hela sviten
+grön inkl. `e2e/specs/subpages.spec.ts`. Kvar: dashboard/profil.
