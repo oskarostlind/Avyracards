@@ -39,6 +39,14 @@ och footer orörda. Mörka färgerna, Manrope, ingen serif.
   rörelse, växeln, länkar, ingen horisontell scroll, referensskärmdumpar).
   Hela sviten grön (137 passerade, 18 överhoppade), vitest 599/599, tsc 0 fel.
 - Ej verifierat: riktig iPhone/Safari och scrollkänslan med fingret.
+- **Uppföljning samma kväll:** temat i sekvensen upplevdes som fult. Steg 01–04
+  visar nu demoanvändaren **Emma Lindberg** (`/u/emmalindberg`, data i
+  `src/data/landing-demo.ts`, texter via i18n `home.demo*`). Design: Clean Slate
+  (gratis) → Midnight (gratis) → **Midnight Aurora** (premium, aurora-ram).
+  Share: Midnight Aurora → **Clinic Calm** (Business). Valda efter rendering av
+  alla premiummallar med hennes profil; inga guldgradienter, inga av grundarnas
+  mallar. Kontrast "Spara kontakt" 16,1:1 / 16,7:1, länkar ≥ 9,9:1 / ≥ 6,8:1.
+  Fix: Arvids namn (shimmer) kapades i nederkant — radhöjd 1,3 i telefonen.
 
 ---
 
