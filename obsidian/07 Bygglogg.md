@@ -9,6 +9,29 @@ Logg över autonoma byggsessioner. Nyast överst.
 
 ---
 
+## 2026-12-10 — Mer variation i temana (branch `design/theme-variety`)
+
+Arvid: "hade velat se mer variation på korten". Bara presentationslagret.
+
+- **Steg 01 Design:** fem teman i stället för tre — Clean Slate (gratis, vitt)
+  → Startup (gratis, klarblått) → Velvet (premium, rosa, serif) → Arcade
+  (premium, neongrönt, pixelknappar) → Midnight Aurora (som förut, steg 02–04
+  oförändrade). Samma scrollsträcka; bytena ligger tätare. Dolda teman
+  monteras först vid första scroll (`lazy-mount.tsx`) så att första skärmen
+  inte drar fler typsnitt.
+- **Temagalleri** (`theme-gallery.tsx`) efter grundarna: Emma i 8 mallar
+  (Espresso, Skyline, Nordic Frost, Growth, Liquid, Studio, Creative Director,
+  Authority; 4 gratis/4 premium, Social/Business blandat), scroll-snap-rad på
+  mobil, rutnät på desktop, CTA till /get-started. Antalet mallar i copyn
+  räknas ur mallfilerna (16 gratis, 18 premium). Kortare galleri (4 kort) på
+  /social och /business.
+- Vikt för `/` (prod-build, första skärmen): typsnitt oförändrat 9 filer /
+  302 KB, CSS 142 → 146 KB, JS 566 → 570 KB (okomprimerat); First Load JS
+  165 → 167 kB.
+- E2E: `e2e/specs/theme-gallery.spec.ts`.
+
+---
+
 ## 2026-12-10 — /social och /business i startsidans stil (branch `design/landing-sequence`)
 
 Medgrundarens ursprungliga invändning: sidorna matchade inte varandra. Nu är
