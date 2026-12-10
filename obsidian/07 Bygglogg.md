@@ -56,6 +56,12 @@ och footer orörda. Mörka färgerna, Manrope, ingen serif.
   kort och AvyraCards-passet som speglar det riktiga Apple-passet (svart,
   logotyp + "AvyraCards", NAMN/TITEL/PROFIL, QR i vit ruta), "Tillagd i Apple
   Wallet". Emmas bild är TILLFÄLLIG (Unsplash, Marlon Soares) — byt före live.
+- **"Minska rörelse" (Oskars iPhone fick de statiska korten):** sekvensen,
+  stegknapparna och hinten finns nu kvar även vid `prefers-reduced-motion`.
+  Allt står på sin viloplats och bara opacity ändras (kortet tonas in mot
+  telefonen, temabyte/Social→Business/Wallet som toningar), loopar står
+  stilla (stilla NFC-våg och markeringar). Den statiska varianten är borttagen
+  — samma markup för alla, så inget layouthopp vid hydrering.
 
 ---
 
