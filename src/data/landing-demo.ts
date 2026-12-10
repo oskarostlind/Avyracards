@@ -14,8 +14,10 @@ import type { LandingFounder, LandingMode } from "@/data/landing-founders";
  *   och på engelska i `en`. Namn, titel, företag och ort är egennamn.
  * - Länkarna är dekorativa; url:erna är exempeladresser som bara styr ikonen
  *   (LinkIcon känner igen Snapchat/Facebook på domänen, som på riktiga profilen).
- * - Avataren är en optimerad, obeskuren kopia i public/landing/emma.webp. De
- *   två sparade avatarerna (social och business) är samma bild, så en fil räcker.
+ * - Avataren (public/landing/emma.webp, samma bild i båda lägena) är
+ *   TILLFÄLLIG: en fri bild från Unsplash (fotograf Marlon Soares, Unsplash
+ *   License), lagd 2026-12-10. Den ska bytas mot en bild som ägarna själva
+ *   har rätt till innan sidan går live.
  */
 export function buildDemoProfile(t: Translator): LandingFounder {
   return {
