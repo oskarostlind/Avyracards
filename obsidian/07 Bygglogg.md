@@ -860,3 +860,7 @@ Efter detta: `npm run lint` ✔, `npx tsc --noEmit` ✔ (noll fel), `npx vitest 
 - **`/api/upload/profile-image` returnerar hårdkodat 501 och anropas inte från någonstans.** Ser ut som en rest från ett tidigare försök. Ska den bort? Jag lät den ligga kvar för att inte råka bryta något externt.
 - **Kort som blir kvar när ett konto raderas:** `Card.assignedUserId` sätts till null men `status` står kvar som `CLAIMED`, så kortet går inte att claima igen. Ingen App Review-blocker, men det innebär att ett fysiskt kort blir obrukbart om ägaren raderar sitt konto. Vill du att jag sätter tillbaka status till `UNCLAIMED` vid radering? Rör inte det utan besked eftersom det påverkar användardata.
 - `ProfileSettingsForm` (`src/components/profile/profile-settings-form.tsx`) importeras inte av något — död kod. Ska den bort?
+
+## 2026-12-10 (kväll): startsidan återställd
+
+Riktning B gick live men backades samma kväll efter negativ feedback från Arvid. Startsidan, headern och i18n-texterna är tillbaka till läget före designlyftet. Buggfixarna (open redirect, dashboardflik) och E2E-sviten ligger kvar. Designen finns kvar på branchen `design/landing-b` om den ska tas upp igen.
