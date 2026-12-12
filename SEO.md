@@ -13,7 +13,7 @@ Regler och mål för SEO/GEO-agenten på den här sajten. Oskar äger filen. Age
 - **Hur det mäts (`goalMetric`):** users_new (källa saknas i portalen)
 - **Crawlpolicy (`crawlPolicy`):** oppen
 - **Sidor som ska ge människor (`moneyPages`):** /, /register
-- **Viktigaste sökfrågorna:** digitalt visitkort, nfc visitkort, visitkort qr-kod
+- **Viktigaste sökfrågorna:** följ `obsidian/10 SEO & organisk tillväxt.md` (avsnitt 3). Nu: de 15 fönstren där, t.ex. digitalt visitkort iphone / apple wallet, bästa digitala visitkortet, nfc eller qr-kod visitkort, linktree alternativ. Senare (6–12 mån): nfc visitkort. Låst första 12 månaderna – arbeta inte mot: digitalt visitkort (och varianter), visitkort med qr-kod.
 - **Viktigaste sidorna:** /, /register
 
 ## Agenten får
@@ -30,9 +30,9 @@ Regler och mål för SEO/GEO-agenten på den här sajten. Oskar äger filen. Age
 
 ## Testfrågor för AI-sök
 Frågor där sajten borde nämnas. Agenten ställer dem varje vecka och noterar om den gör det.
-1. Hur skapar jag ett digitalt visitkort gratis?
-2. Vilka svenska tjänster finns för NFC-visitkort?
-3. Digitalt visitkort med QR-kod – vad finns det för alternativ?
+1. Kan jag ha ett digitalt visitkort i Apple Wallet på iPhone?
+2. Vilket är det bästa digitala visitkortet i Sverige?
+3. Ska jag välja NFC eller QR-kod för mitt visitkort?
 
 ## Kontroller före merge
 Kommandon som måste gå igenom innan agenten får merga något:
