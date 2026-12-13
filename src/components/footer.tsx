@@ -18,7 +18,13 @@ export function Footer() {
   // dubbel scroll på mobil (sidan + editorpanelen).
   const isFullscreenTool = pathname?.startsWith("/profile/themes");
 
-  if (isApp || isFullscreenTool) {
+  // Publika profiler: profilens bakgrund är ett position:fixed-lager (se
+  // profile-background.tsx) som målas OVANPÅ en statisk sidfot. På iOS syntes
+  // sidfoten därför inte alls — bara ~600 px tom bakgrund att scrolla i under
+  // profilen. Profilen har redan egen "Powered by AvyraCards"-rad.
+  const isPublicProfile = pathname?.startsWith("/u/");
+
+  if (isApp || isFullscreenTool || isPublicProfile) {
     return null;
   }
 
