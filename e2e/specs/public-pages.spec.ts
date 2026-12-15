@@ -49,11 +49,20 @@ test.describe("publika sidor", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText(t("auth.register.title"));
   });
 
-  test("/business CTA leder till registrering i business-läge", async ({ page }) => {
+  test("/business CTA leder till registrering som företag", async ({ page }) => {
     await page.goto("/business");
     await page.getByRole("link", { name: exact(t("businessPage.ctaCreate")) }).first().click();
-    await expect(page).toHaveURL(/\/register\?mode=business$/);
+    await expect(page).toHaveURL(/\/register\?type=company$/);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(t("auth.register.title"));
+    await expect(page.getByText(t("auth.register.companySubtitle"))).toBeVisible();
+  });
+
+  test("/business har kvar vägen till en ensam business-profil", async ({ page }) => {
+    await page.goto("/business");
+    await page.getByRole("link", { name: exact(t("businessPage.ctaSolo")) }).first().click();
+    await expect(page).toHaveURL(/\/register\?mode=business$/);
+    // Business är förvalt (läget läses från URL:en).
+    await expect(page.getByRole("button", { name: new RegExp(t("auth.register.businessTitle")) })).toHaveClass(/bg-nordic-accent/);
   });
 
   test("/login länkar vidare till kontoskapande", async ({ page }) => {

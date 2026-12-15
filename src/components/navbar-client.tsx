@@ -11,11 +11,13 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { BottomNav } from "@/components/bottom-nav";
 import { LanguageMenu } from "@/components/language/language-menu";
 import { navLinks, isNavLinkActive, isAppAreaPath } from "@/components/nav-links";
-import { ShieldCheck, Menu, X } from "lucide-react";
+import { ShieldCheck, Menu, X, Building2 } from "lucide-react";
 
 type NavbarClientProps = {
   isAuthenticated: boolean;
   isAdmin?: boolean;
+  /** Företagskonton: länk till org-dashboarden eller företagsguiden. */
+  orgMenu?: "manage" | "create" | null;
 };
 
 // Språkmenyn (jordglob + kod) ligger i headern på marknads- och publika
@@ -23,7 +25,7 @@ type NavbarClientProps = {
 // den under Inställningar → Konto i stället, eftersom bottenmenyn saknar plats.
 // Länklistan delas med bottenmenyn — se nav-links.ts.
 
-export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
+export function NavbarClient({ isAuthenticated, isAdmin, orgMenu = null }: NavbarClientProps) {
   const t = useT();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -41,6 +43,12 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
   const inAppArea = pathname.startsWith("/profile") || pathname.startsWith("/dashboard");
 
   const closeMenu = () => setIsOpen(false);
+
+  const orgLink = orgMenu
+    ? orgMenu === "manage"
+      ? { href: "/dashboard/org", label: t("org.menu.manage") }
+      : { href: "/onboarding/company", label: t("org.menu.create") }
+    : null;
 
   const isLinkActive = (href: string, exact: boolean) => isNavLinkActive(pathname, href, exact);
 
@@ -125,6 +133,21 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
                     </Link>
                   );
                 })}
+
+                {orgLink && (
+                  <Link
+                    href={orgLink.href}
+                    onClick={closeMenu}
+                    className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-all ${
+                      pathname.startsWith(orgLink.href)
+                        ? "bg-nordic-accent/10 text-nordic-accent border border-nordic-accent/20"
+                        : "text-nordic-secondary hover:bg-white/5"
+                    }`}
+                  >
+                    <Building2 size={18} className="text-nordic-highlight" />
+                    {orgLink.label}
+                  </Link>
+                )}
 
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-nordic-highlight/20 px-2 pt-4">
                   <SignOutButton />
@@ -211,6 +234,19 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
                     );
                   })}
                 </div>
+
+                {orgLink && (
+                  <Link
+                    href={orgLink.href}
+                    className={`mr-2 flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold transition-colors ${
+                      pathname.startsWith(orgLink.href)
+                        ? "border-nordic-accent/30 bg-nordic-accent/10 text-nordic-accent"
+                        : "border-white/10 text-nordic-highlight hover:text-nordic-secondary"
+                    }`}
+                  >
+                    <Building2 size={14} /> {orgLink.label}
+                  </Link>
+                )}
 
                 {isAdmin && (
                   <Link

@@ -29,8 +29,8 @@ const PAGES: Sub[] = [
   {
     path: "/business",
     ns: "businessPage",
-    cta: "/register?mode=business",
-    hrefs: ["/register?mode=business", "#how-it-works", "/order", "/social", "/", "/login"],
+    cta: "/register?type=company",
+    hrefs: ["/register?type=company", "/register?mode=business", "#how-it-works", "/order", "/social", "/", "/login"],
   },
 ];
 

@@ -28,7 +28,7 @@ export function BusinessView() {
         badge={t("businessPage.badge")}
         title={`${t("businessPage.heroLine1")} ${t("businessPage.heroLine2")}`}
         body={t("businessPage.heroBody")}
-        primary={{ href: "/register?mode=business", label: t("businessPage.ctaCreate") }}
+        primary={{ href: "/register?type=company", label: t("businessPage.ctaCreate") }}
         secondary={{ href: "#how-it-works", label: t("businessPage.ctaHow") }}
         trust={[t("businessPage.trust1"), t("businessPage.trust2"), t("businessPage.trust3")]}
       />
@@ -40,7 +40,7 @@ export function BusinessView() {
         title={t("businessPage.seqCtaTitle")}
         body={t("businessPage.seqCtaBody")}
         href="/register?mode=business"
-        label={t("businessPage.ctaCreate")}
+        label={t("businessPage.ctaSolo")}
       />
 
       <div className="mx-auto flex max-w-6xl flex-col px-4 md:px-8">
@@ -122,11 +122,12 @@ export function BusinessView() {
         <FinalCta
           title={`${t("businessPage.finalTitle1")} ${t("businessPage.finalTitle2")}`}
           body={t("businessPage.finalBody")}
-          href="/register?mode=business"
+          href="/register?type=company"
           label={t("businessPage.ctaCreate")}
           note={t("businessPage.finalNote")}
         >
           <nav className="flex flex-wrap justify-center gap-x-7 text-sm font-semibold">
+            <Link href="/register?mode=business" className="inline-flex min-h-[44px] items-center text-nordic-accent hover:text-nordic-accent/80">{t("businessPage.ctaSolo")}</Link>
             <Link href="/social" className="inline-flex min-h-[44px] items-center text-nordic-accent hover:text-nordic-accent/80">{t("businessPage.forCreators")}</Link>
             <Link href="/" className="inline-flex min-h-[44px] items-center text-nordic-accent hover:text-nordic-accent/80">{t("businessPage.forPrivate")}</Link>
             <Link href="/login" className="inline-flex min-h-[44px] items-center text-nordic-accent hover:text-nordic-accent/80">{t("businessPage.login")}</Link>

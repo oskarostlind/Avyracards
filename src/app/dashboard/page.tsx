@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { getActingProfile } from "@/lib/org/access";
 import { ActingBar } from "@/components/org/acting-bar";
+import { OrgMenuLink } from "@/components/org/org-menu-link";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { VARIANT_IDS } from "@/lib/constants";
 import { getDashboardUserWithRecentOrders } from "@/lib/data-access";
@@ -72,6 +73,7 @@ export default async function DashboardPage() {
         {/* Innehållet */}
         <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-5 sm:py-8">
           <ActingBar acting={acting} />
+          {!acting.onBehalf && <OrgMenuLink actorId={acting.actorId} actorRole={acting.actorRole} />}
           <DashboardShell
             user={{
               ...user,

@@ -13,6 +13,7 @@ import bcrypt from "bcryptjs";
 import {
   ADMIN_USER,
   CLAIMED_CARD,
+  E2E_FLOW_EMAIL_DOMAIN,
   E2E_PASSWORD,
   PUBLIC_USER,
   VARIANTS,
@@ -32,6 +33,8 @@ export async function seed() {
     // organizations.spec skapat. Medlemmarnas organizationId nollas av FK:n.
     await prisma.organization.deleteMany({ where: { slug: { startsWith: "e2e-org-" } } });
     await prisma.user.deleteMany({ where: { isManaged: true, username: { startsWith: "e2e_managed_" } } });
+    // org-onboarding.spec: konton som registrerats/tagit över profiler i flödet.
+    await prisma.user.deleteMany({ where: { email: { endsWith: `@${E2E_FLOW_EMAIL_DOMAIN}` } } });
 
     for (const u of allSeedUsers()) {
       const data = {

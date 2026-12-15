@@ -7,7 +7,8 @@ export default auth((req) => {
 
   const isAuthRoute = pathname.startsWith("/login") || pathname.startsWith("/register");
   const isAdminRoute = pathname.startsWith("/admin");
-  const isDashboardRoute = pathname.startsWith("/dashboard") || pathname.startsWith("/profile");
+  const isDashboardRoute =
+    pathname.startsWith("/dashboard") || pathname.startsWith("/profile") || pathname.startsWith("/onboarding");
 
   // 1. Omdirigera inloggade användare bort från login/register
   if (isAuthRoute && isLoggedIn) {

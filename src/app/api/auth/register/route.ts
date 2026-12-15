@@ -28,6 +28,9 @@ const buildRegisterSchema = (t: Translator) =>
     email: z.string().email(t("auth.register.errors.emailInvalid")),
     password: z.string().min(6, t("api.register.passwordMin")),
     profileMode: z.enum(["social", "business"]).optional(),
+    // "company": företagsflödet från /business — företagsguiden ersätter de
+    // sociala introbilderna, så de visas inte på dashboarden.
+    flow: z.enum(["company"]).optional(),
 
     // Tillåt dessa fält från frontend (används vid köp)
     isPremium: z.boolean().optional(),
@@ -53,6 +56,7 @@ export async function POST(req: Request) {
       email,
       password,
       profileMode: profileModeRaw = "social",
+      flow,
       stripeSessionId
     } = parsed.data;
 
@@ -115,6 +119,7 @@ export async function POST(req: Request) {
         verificationToken: isVerifiedByPurchase ? null : verificationToken,
         emailVerified: isVerifiedByPurchase ? new Date() : null,
         profileMode: prismaProfileMode,
+        ...(flow === "company" ? { hasSeenOnboarding: true } : {}),
         // Språket sidan visades på — styr alla mejl och notiser framåt.
         locale: getLocale(),
         ...signupSource,
