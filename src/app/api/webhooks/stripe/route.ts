@@ -8,6 +8,8 @@ import { fulfillPhysicalCardOrder, type PhysicalOrderItemInput } from "@/lib/str
 import { sendSystemNotification } from "@/lib/notifications";
 import { notifyAdmins } from "@/lib/admin-alerts";
 import { handleOrgStripeEvent } from "@/lib/org/billing";
+import { resyncMemberPremium } from "@/lib/org/premium";
+import { PremiumSource } from "@prisma/client";
 
 export async function POST(req: Request) {
   const body = await req.text();
@@ -57,7 +59,9 @@ export async function POST(req: Request) {
 
        await prisma.user.update({
          where: { id: userId },
-         data: { isPremium: true, stripeCustomerId: session.customer as string },
+         // premiumSource PAID: ett eget köp får aldrig se ut som org-premium,
+         // annars tar syncOrgPremium bort det när orgens premium upphör.
+         data: { isPremium: true, premiumSource: PremiumSource.PAID, stripeCustomerId: session.customer as string },
        });
 
        if (before && !before.isPremium) {
@@ -204,6 +208,9 @@ export async function POST(req: Request) {
         where: { id: user.id },
         data: { isPremium: false },
       });
+      // Medlem i en premiumorg hoppades över vid org-synken medan den privata
+      // premien gällde — ge org-premium nu när den privata upphört.
+      await resyncMemberPremium(user.id);
     }
   }
 

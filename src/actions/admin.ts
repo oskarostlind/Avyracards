@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { Role, PremiumSource, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { sendSystemNotification } from "@/lib/notifications";
+import { resyncMemberPremium } from "@/lib/org/premium";
 
 // Hjälpfunktion för att säkra att bara admins kommer åt detta
 async function requireAdmin() {
@@ -197,6 +198,9 @@ export async function toggleUserPremium(
         ),
       },
     });
+    // Medlem i en premiumorg ska inte stå utan premium när den privata tas
+    // bort — orgen betalar fortfarande för platsen.
+    await resyncMemberPremium(userId);
   }
 
   revalidatePath("/admin/users");

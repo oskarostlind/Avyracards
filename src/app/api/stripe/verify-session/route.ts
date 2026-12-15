@@ -1,3 +1,4 @@
+import { PremiumSource } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { localeForUser } from "@/lib/user-locale";
 import { stripe } from "@/lib/stripe";
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
       where: { id: userId },
       data: {
         isPremium: true,
+        // Eget köp: får aldrig ligga kvar som ORGANIZATION (se syncOrgPremium).
+        premiumSource: PremiumSource.PAID,
         stripeCustomerId: session.customer as string,
       },
     });

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
 import { localeForUser } from "@/lib/user-locale";
 import { prisma } from "@/lib/prisma";
+import { PremiumSource } from "@prisma/client";
 import { sendSystemNotification } from "@/lib/notifications";
 import { notifyAdmins } from "@/lib/admin-alerts";
 
@@ -161,7 +162,8 @@ export async function fulfillPhysicalCardOrder(
 
     await prisma.user.update({
       where: { id: input.userId },
-      data: { isPremium: true },
+      // Eget köp: får aldrig ligga kvar som ORGANIZATION (se syncOrgPremium).
+      data: { isPremium: true, premiumSource: PremiumSource.PAID },
     });
 
     premiumWasActivated = before?.isPremium === false;
