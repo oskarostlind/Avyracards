@@ -11,6 +11,8 @@ import { NoFreeSeatsError } from "@/lib/org/seats";
 import { syncOrgPremium } from "@/lib/org/premium";
 import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand, removeMember } from "@/lib/org/members";
 import { InvalidUsernameError, UsernameTakenError, createManagedProfile } from "@/lib/org/managed";
+import { slugifyOrgName, uniqueOrgSlug } from "@/lib/org/create";
+import { normalizeOrgNumber } from "@/lib/org/org-number";
 
 /**
  * Plattformsadmin: hantera organisationer (/admin/organizations).
@@ -54,25 +56,8 @@ function nonNegativeInt(formData: FormData, key: string): number | null {
   return Number.isInteger(n) && n >= 0 && n <= 100000 ? n : null;
 }
 
-function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-}
-
-async function uniqueSlug(base: string): Promise<string> {
-  const root = base || "org";
-  for (let i = 0; i < 50; i++) {
-    const candidate = i === 0 ? root : `${root}-${i + 1}`;
-    const taken = await prisma.organization.findUnique({ where: { slug: candidate }, select: { id: true } });
-    if (!taken) return candidate;
-  }
-  return `${root}-${Date.now()}`;
-}
+const slugify = slugifyOrgName;
+const uniqueSlug = uniqueOrgSlug;
 
 /** E-post (innehåller @ i mitten) eller användarnamn (med eller utan inledande @). */
 async function findUserByIdentifier(identifier: string) {
@@ -140,6 +125,11 @@ export async function updateOrganizationAction(orgId: string, formData: FormData
   const slugOwner = await prisma.organization.findUnique({ where: { slug }, select: { id: true } });
   if (slugOwner && slugOwner.id !== orgId) back(orgId, { error: "slugTaken" });
 
+  // Organisationsnummer: tomt eller giltigt (Luhn), sparas som NNNNNN-NNNN.
+  const orgNumberRaw = text(formData, "orgNumber", 40);
+  const orgNumber = orgNumberRaw ? normalizeOrgNumber(orgNumberRaw) : null;
+  if (orgNumberRaw && !orgNumber) back(orgId, { error: "invalidOrgNumber" });
+
   // Bolagsprofilen måste vara medlem i orgen (läggs till om den är fristående).
   let publicProfileUserId: string | null = null;
   const publicIdentifier = text(formData, "publicProfile", 200);
@@ -158,7 +148,7 @@ export async function updateOrganizationAction(orgId: string, formData: FormData
       data: {
         name,
         slug,
-        orgNumber: nullableText(formData, "orgNumber", 40),
+        orgNumber,
         logoUrl: nullableText(formData, "logoUrl", 500),
         website: nullableText(formData, "website", 500),
         description: nullableText(formData, "description", 1000),

@@ -120,3 +120,16 @@ export function memberBrandUpdate(
   }
   return update;
 }
+
+/**
+ * Varumärkeslås och brand-tema är premiumfunktioner (beslut 3). För en
+ * gratisorg sprids bara bolagsfälten (och bara där medlemmen saknar värde);
+ * tema och lås ignoreras.
+ */
+export function effectiveBrandSource<T extends OrgBrandSource & { lockedFields: readonly string[] }>(
+  org: T,
+  premium: boolean,
+): T {
+  if (premium) return org;
+  return { ...org, brandTheme: null, lockedFields: [] };
+}

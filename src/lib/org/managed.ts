@@ -3,6 +3,7 @@ import { Prisma, ProfileMode } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { memberBrandUpdate } from "@/lib/org/fields";
+import { BRAND_ORG_SELECT, brandFor } from "@/lib/org/members";
 import { assertFreeSeat } from "@/lib/org/seats";
 import { syncOrgPremium } from "@/lib/org/premium";
 
@@ -69,7 +70,7 @@ export async function createManagedProfile(orgId: string, input: ManagedProfileI
 
   const org = await prisma.organization.findUnique({
     where: { id: orgId },
-    select: { name: true, logoUrl: true, description: true, website: true, brandTheme: true, lockedFields: true },
+    select: BRAND_ORG_SELECT,
   });
   if (!org) throw new Error("Organisationen finns inte.");
 
@@ -78,7 +79,7 @@ export async function createManagedProfile(orgId: string, input: ManagedProfileI
   const existing = await prisma.user.findUnique({ where: { username }, select: { id: true } });
   if (existing) throw new UsernameTakenError();
 
-  const brand = memberBrandUpdate(org, {});
+  const brand = memberBrandUpdate(brandFor(org), {});
 
   let created;
   try {

@@ -58,3 +58,17 @@ export async function revokeOrgPremiumForUser(userId: string): Promise<void> {
     data: { isPremium: false, premiumSource: null, premiumExpiresAt: null },
   });
 }
+
+/**
+ * Är orgen premium (aktiv prenumeration eller gratisplatser)? Premium låser
+ * upp varumärkesfunktionerna: lockedFields, brand-tema som sprids till
+ * medlemmarna och premiummallar (beslut 3). Gratisorg får obegränsat antal
+ * medlemmar men inget av det.
+ */
+export async function isOrgPremium(orgId: string): Promise<boolean> {
+  const org = await prisma.organization.findUnique({
+    where: { id: orgId },
+    select: { subscriptionStatus: true, currentPeriodEnd: true, compSeats: true },
+  });
+  return !!org && orgGrantsPremium(org);
+}

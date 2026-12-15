@@ -1,9 +1,9 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
-import { memberBrandUpdate } from "@/lib/org/fields";
+import { effectiveBrandSource, memberBrandUpdate } from "@/lib/org/fields";
 import { assertFreeSeat } from "@/lib/org/seats";
-import { revokeOrgPremiumForUser, syncOrgPremium } from "@/lib/org/premium";
+import { orgGrantsPremium, revokeOrgPremiumForUser, syncOrgPremium } from "@/lib/org/premium";
 
 /**
  * Medlemskap: koppla/avkoppla befintliga konton och sprid orgens varumärke.
@@ -18,9 +18,31 @@ const BRAND_SELECT = {
   brandTheme: true,
   lockedFields: true,
   publicProfileUserId: true,
+  subscriptionStatus: true,
+  currentPeriodEnd: true,
+  compSeats: true,
 } as const;
 
-const MEMBER_BRAND_COLUMNS = {
+type BrandOrg = {
+  name: string;
+  logoUrl: string | null;
+  description: string | null;
+  website: string | null;
+  brandTheme: unknown;
+  lockedFields: string[];
+  subscriptionStatus: string | null;
+  currentPeriodEnd: Date | null;
+  compSeats: number;
+};
+
+/** Orgens varumärke som det får spridas: tema och lås bara för premiumorg. */
+export function brandFor(org: BrandOrg) {
+  return effectiveBrandSource(org, orgGrantsPremium(org));
+}
+
+export const BRAND_ORG_SELECT = BRAND_SELECT;
+
+export const MEMBER_BRAND_COLUMNS = {
   companyName: true,
   companyLogoUrl: true,
   companyDescription: true,
@@ -53,7 +75,7 @@ export async function addExistingMember(orgId: string, userId: string): Promise<
   await prisma.user.update({
     where: { id: userId },
     data: {
-      ...(memberBrandUpdate(org, user) as Prisma.UserUncheckedUpdateInput),
+      ...(memberBrandUpdate(brandFor(org), user) as Prisma.UserUncheckedUpdateInput),
       organizationId: orgId,
     },
   });
@@ -78,9 +100,15 @@ export async function removeMember(orgId: string, userId: string): Promise<void>
  * Skriver orgens värden till alla medlemmar efter att orgen ändrats: låsta fält
  * skrivs över, olåsta fylls bara i där medlemmen saknar värde.
  */
-export async function propagateOrgBrand(orgId: string): Promise<number> {
+export async function propagateOrgBrand(orgId: string, opts: { overwriteTheme?: boolean } = {}): Promise<number> {
   const org = await prisma.organization.findUnique({ where: { id: orgId }, select: BRAND_SELECT });
   if (!org) return 0;
+  let brand = brandFor(org);
+  // "Tillämpa på alla" (org-dashboarden): skriv över temat även där det inte
+  // är låst. Gratisorg har inget brand-tema att sprida (brandFor nollar det).
+  if (opts.overwriteTheme && !brand.lockedFields.includes("theme")) {
+    brand = { ...brand, lockedFields: [...brand.lockedFields, "theme"] };
+  }
 
   const members = await prisma.user.findMany({
     where: { organizationId: orgId },
@@ -89,7 +117,7 @@ export async function propagateOrgBrand(orgId: string): Promise<number> {
   });
 
   const updates = members
-    .map((m) => ({ id: m.id, data: memberBrandUpdate(org, m) }))
+    .map((m) => ({ id: m.id, data: memberBrandUpdate(brand, m) }))
     .filter((u) => Object.keys(u.data).length > 0);
 
   if (updates.length === 0) return 0;
