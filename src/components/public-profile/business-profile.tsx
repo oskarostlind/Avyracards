@@ -94,6 +94,11 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
 
   const primaryAction = actions.find(a => a.type === 'vcard');
   const secondaryActions = actions.filter(a => a.type !== 'vcard');
+  // Knapparna ligger två och två; hemsidan tar alltid hela raden. Blir en
+  // knapp ensam på sin rad (t.ex. bara "Maila") ska den också ta hela raden
+  // i stället för att stå halvbred.
+  const pairedActions = secondaryActions.filter(a => a.type !== 'website');
+  const loneAction = pairedActions.length % 2 === 1 ? pairedActions[pairedActions.length - 1] : null;
 
   // vCard-spårning och fallback för appars inbyggda webbläsare ligger i hooken.
   const saveContact = useSaveContact({ vcardUrl: primaryAction?.url ?? null, profileOwnerId: user.id });
@@ -179,7 +184,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
                                 key={action.type}
                                 href={action.url}
                                 target={action.type === 'website' || action.type === 'booking' ? '_blank' : undefined}
-                                className={`${action.type === 'website' ? 'col-span-2' : ''} ${getButtonClass()} ${!hasCustomTheme ? 'bg-slate-800 text-slate-300 rounded-xl border border-white/10' : ''}`}
+                                className={`${action.type === 'website' || action === loneAction ? 'col-span-2' : ''} ${getButtonClass()} ${!hasCustomTheme ? 'bg-slate-800 text-slate-300 rounded-xl border border-white/10' : ''}`}
                                 style={getButtonStyle(false)}
                             >
                                 <SocialIcon fallbackIcon={action.iconKey as any} size={16} /> {action.label}
