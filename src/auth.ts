@@ -11,6 +11,17 @@ const loginSchema = z.object({
   password: z.string().min(1),
 });
 
+/**
+ * Hanterade profiler (User.isManaged, företagskonton) har ingen egen
+ * inloggning — de sköts av en org-admin. Vägra dem i alla inloggningsvägar,
+ * även om ett lösenord av någon anledning skulle ha satts.
+ */
+function assertNotManaged(user: { isManaged: boolean }) {
+  if (user.isManaged) {
+    throw new Error("Felaktig e-post eller lösenord");
+  }
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   trustHost: true,
@@ -44,6 +55,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (!user) {
             throw new Error("User not found for Apple login");
           }
+          assertNotManaged(user);
 
           return {
             id: user.id,
@@ -69,6 +81,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           if (!user) {
             throw new Error("User not found for impersonation");
           }
+          // Hanterade profiler redigeras via profilväljaren (avy_acting), inte
+          // genom att logga in som dem.
+          assertNotManaged(user);
 
           return {
             id: user.id,
@@ -98,6 +113,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!user || !user.passwordHash) {
           throw new Error("Felaktig e-post eller lösenord");
         }
+        assertNotManaged(user);
 
         // BORTTAGET: Spärren för email-verifiering.
         // Detta möjliggör "Lazy Verification" (användaren får logga in direkt).
