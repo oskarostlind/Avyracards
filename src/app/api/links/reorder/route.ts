@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { getActingProfile } from "@/lib/org/access";
 import { prisma } from "@/lib/prisma";
+import { businessOnlyResponse } from "@/lib/org/scope";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,14 @@ export async function POST(req: Request) {
 
   if (!parsed.success) {
     return NextResponse.json({ error: "Ogiltig ordning" }, { status: 400 });
+  }
+
+  // Org-admin som agerar för en medlem: bara business-länkar får flyttas.
+  if (acting.businessOnly && parsed.data.order.length > 0) {
+    const social = await prisma.link.count({
+      where: { id: { in: parsed.data.order }, userId, mode: { not: "BUSINESS" } },
+    });
+    if (social > 0) return businessOnlyResponse();
   }
 
   // Uppdateringarna sorteras på id så att två samtidiga anrop alltid låser

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getActingProfile } from "@/lib/org/access";
 import { isThemeLocked } from "@/lib/org/fields";
+import { businessOnlyResponse, themeModeAllowed } from "@/lib/org/scope";
 import { updateProfileWithRevision } from "@/lib/org/revision";
 import { prisma } from "@/lib/prisma";
 import { ThemeMode, CustomThemeSettings } from "@/types/theme";
@@ -18,6 +19,11 @@ export async function POST(req: Request) {
     const { settings, mode } = await req.json();
     const targetMode: ThemeMode = mode === "BUSINESS" ? "BUSINESS" : "SOCIAL";
     const incoming: Partial<CustomThemeSettings> = settings ?? {};
+
+    // Org-admin som agerar för en medlem: bara BUSINESS-temat är orgens.
+    if (!themeModeAllowed(acting.businessOnly, targetMode)) {
+      return businessOnlyResponse(["themeSettings"]);
+    }
 
     // Företagskonton: orgen kan låsa BUSINESS-temat. Medlemmen får då inte
     // spara det (org-admin får — då är lockedFields tom).

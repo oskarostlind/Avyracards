@@ -24,6 +24,7 @@ const onBehalf = {
   actorRole: "USER",
   profileUserId: "member",
   onBehalf: true,
+  businessOnly: true,
   lockedFields: [],
   organization: { id: "org-1", name: "Kundnytt" },
 };
@@ -72,7 +73,7 @@ describe("updateProfileWithRevision", () => {
   });
 
   it("egen profil: ingen revision, ingen transaktion", async () => {
-    const result = await updateProfileWithRevision({ ...onBehalf, onBehalf: false, actorId: "member" }, async (db) => {
+    const result = await updateProfileWithRevision({ ...onBehalf, onBehalf: false, businessOnly: false, actorId: "member" }, async (db) => {
       expect(db).toBe(prismaMock);
       return 1;
     });

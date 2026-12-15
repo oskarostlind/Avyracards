@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getActingProfile } from "@/lib/org/access";
 import { stripLockedFields } from "@/lib/org/fields";
+import { businessOnlyResponse, nonBusinessFields, touchesRedirect } from "@/lib/org/scope";
 import { updateProfileWithRevision } from "@/lib/org/revision";
 import { syncGoogleWalletPass } from "@/lib/wallet/google";
 import { WALLET_PASS_FIELDS } from "@/lib/wallet/pass-content";
@@ -106,6 +107,19 @@ const buildUpdateSchema = (t: Translator) => {
   });
 };
 
+/**
+ * Direktlänken är en inställning för hela profilen. För en org-admin som
+ * agerar för en medlem får den bara ändras när både nuvarande och nya
+ * länken (om någon) är medlemmens business-länkar.
+ */
+async function redirectChangeIsBusiness(profileUserId: string, nextLinkId: string | null | undefined): Promise<boolean> {
+  const current = await prisma.user.findUnique({ where: { id: profileUserId }, select: { redirectLinkId: true } });
+  const ids = Array.from(new Set([current?.redirectLinkId, nextLinkId].filter((id): id is string => !!id)));
+  if (ids.length === 0) return true;
+  const business = await prisma.link.count({ where: { id: { in: ids }, userId: profileUserId, mode: "BUSINESS" } });
+  return business === ids.length;
+}
+
 async function updateProfile(req: Request) {
   const t = getT();
 
@@ -135,6 +149,16 @@ async function updateProfile(req: Request) {
   if (!parsed.success) {
     console.log("Validation error:", parsed.error.format()); 
     return NextResponse.json({ error: t("api.profile.invalidFields") }, { status: 400 });
+  }
+
+  // Org-admin som agerar för en medlem styr bara business-delen: Social-fält,
+  // namn, användarnamn och live-läge är personens egna (se src/lib/org/scope.ts).
+  if (acting.businessOnly) {
+    const forbidden = nonBusinessFields(parsed.data);
+    if (forbidden.length > 0) return businessOnlyResponse(forbidden);
+    if (touchesRedirect(parsed.data) && !(await redirectChangeIsBusiness(acting.profileUserId, parsed.data.redirectLinkId))) {
+      return businessOnlyResponse(["redirectLinkId"]);
+    }
   }
 
   // Orgens låsta fält (bolagsnamn, logga …) ignoreras när medlemmen själv
