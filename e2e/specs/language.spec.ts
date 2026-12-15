@@ -270,6 +270,50 @@ test.describe("språk", () => {
     await ctx.close();
   });
 
+  test("appen: telefonens språk först, kontots språk vinner vid inloggning", async ({ browser, variant }) => {
+    const reg = await freshContext(browser, { acceptLanguage: "en-GB" });
+    const email = await register(reg, uniqueName("lang_app", variant));
+    await reg.close();
+
+    // Svensk telefon, utloggad i appen. @capacitor/core avgör "native" via
+    // iOS-bryggan i WebView:n — en tom brygga räcker för att appläget slår på.
+    const ctx = await freshContext(browser, { acceptLanguage: "sv-SE" });
+    await ctx.addInitScript(() => {
+      (window as unknown as { webkit: object }).webkit = {
+        messageHandlers: { bridge: { postMessage: () => undefined } },
+      };
+    });
+    const page = await ctx.newPage();
+    await page.goto("/login");
+    await expect.poll(() => localeCookie(ctx)).toBe("sv");
+
+    await loginViaUi(page, email, E2E_PASSWORD);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await expect.poll(() => localeCookie(ctx)).toBe("en");
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await ctx.close();
+  });
+
+  test("ett eget val skrivs inte över av kontots språk", async ({ browser, variant }) => {
+    const reg = await freshContext(browser, { acceptLanguage: "en-GB" });
+    const email = await register(reg, uniqueName("lang_own", variant));
+    await reg.close();
+
+    const ctx = await freshContext(browser, { acceptLanguage: "sv-SE" });
+    const page = await ctx.newPage();
+    await page.goto("/privacy");
+    // Eget val i sidfoten innan inloggning.
+    await page.locator("footer").getByRole("button", { name: "Svenska" }).click();
+    expect(await localeCookie(ctx)).toBe("sv");
+
+    await page.goto("/login");
+    await loginViaUi(page, email, E2E_PASSWORD);
+    await expect(page).toHaveURL(/\/dashboard/);
+    await page.waitForLoadState("networkidle");
+    expect(await localeCookie(ctx)).toBe("sv");
+    await ctx.close();
+  });
+
   test("byte i inställningarna sparas på kontot", async ({ browser, variant }) => {
     const reg = await freshContext(browser, { acceptLanguage: "sv-SE" });
     const email = await register(reg, uniqueName("lang_settings", variant));
