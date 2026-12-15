@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
 import { prisma } from "@/lib/prisma";
 import { sanitizeLinkCustomization } from "@/lib/feature-access";
 import { normalizeLinkUrl } from "@/utils/normalize-url";
@@ -31,10 +31,11 @@ interface Params {
 }
 
 export async function PATCH(req: Request, { params }: Params) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acting = await getActingProfile();
+  if (!acting) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const profileUserId = acting.profileUserId;
 
   const json = await req.json();
   const parsed = updateSchema.safeParse(json);
@@ -44,7 +45,7 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 
   const link = await prisma.link.findUnique({ where: { id: params.id } });
-  if (!link || link.userId !== session.user.id) {
+  if (!link || link.userId !== profileUserId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
@@ -76,7 +77,7 @@ export async function PATCH(req: Request, { params }: Params) {
 
   if (Object.keys(customizationInput).length > 0) {
     const account = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: profileUserId },
       select: { isPremium: true, role: true },
     });
 
@@ -112,13 +113,14 @@ export async function PATCH(req: Request, { params }: Params) {
 }
 
 export async function DELETE(_req: Request, { params }: Params) {
-  const session = await auth();
-  if (!session?.user?.id) {
+  const acting = await getActingProfile();
+  if (!acting) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const profileUserId = acting.profileUserId;
 
   const link = await prisma.link.findUnique({ where: { id: params.id } });
-  if (!link || link.userId !== session.user.id) {
+  if (!link || link.userId !== profileUserId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 

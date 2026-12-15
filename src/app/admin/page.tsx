@@ -13,7 +13,7 @@ import {
   Users,
   Activity,
   ShieldAlert,
-  BarChart3, Gem } from "lucide-react";
+  BarChart3, Gem, Building2 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import type { OrderStatus } from "@prisma/client";
 import { getT } from "@/i18n/server";
@@ -128,6 +128,14 @@ export default async function AdminPage() {
             className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-nordic-secondary hover:bg-blue-500 transition shadow-lg shadow-blue-500/20"
           >
             <Users size={16} /> {t("admin.manageUsers")}
+          </Link>
+
+        {/* --- FÖRETAGSKONTON --- */}
+        <Link
+            href="/admin/organizations"
+            className="flex items-center gap-2 rounded-lg bg-cyan-600 px-4 py-2 text-sm font-medium text-nordic-secondary hover:bg-cyan-500 transition shadow-lg shadow-cyan-500/20"
+          >
+            <Building2 size={16} /> {t("org.admin.navButton")}
           </Link>
 
         {/* --- BEFINTLIG KNAPP FÖR PRODUKTER --- */}

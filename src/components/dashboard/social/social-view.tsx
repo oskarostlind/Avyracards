@@ -12,13 +12,14 @@ type SocialViewProps = {
   tab: DashboardTab;
   onDirtyChange: (dirty: boolean) => void;
   onPreview: () => void;
+  hideWallet?: boolean;
 };
 
 /**
  * Social-läget uppdelat på flikarna. Alla tre hålls monterade (dolda med
  * `hidden`) så att osparad inmatning i Profil inte försvinner vid flikbyte.
  */
-export function SocialView({ user, tab, onDirtyChange, onPreview }: SocialViewProps) {
+export function SocialView({ user, tab, onDirtyChange, onPreview, hideWallet = false }: SocialViewProps) {
   // SOCIAL, eller saknar mode (äldre data)
   const socialLinks = user.links.filter((l) => l.mode === "SOCIAL" || !l.mode);
 
@@ -46,7 +47,7 @@ export function SocialView({ user, tab, onDirtyChange, onPreview }: SocialViewPr
         <SocialProfileForm user={user} onDirtyChange={onDirtyChange} />
       </div>
       <div role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden={tab !== "share"}>
-        <PublicProfileCard username={user.username!} userId={user.id} onPreview={onPreview} />
+        <PublicProfileCard username={user.username!} userId={user.id} onPreview={onPreview} hideWallet={hideWallet} />
       </div>
     </>
   );

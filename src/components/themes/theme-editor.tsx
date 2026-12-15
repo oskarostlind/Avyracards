@@ -62,6 +62,8 @@ interface ThemeEditorProps {
   initialSettings: CustomThemeSettings;
   initialBusinessSettings: CustomThemeSettings;
   userData: UserThemeData;
+  /** Företagskonton: orgnamnet om BUSINESS-temat är låst för den här redigeringen. */
+  businessLockedBy?: string | null;
 }
 
 type Tab = "templates" | "background" | "buttons" | "profile" | "limited";
@@ -358,7 +360,7 @@ interface ToastState {
   action?: { label: string; onClick: () => void };
 }
 
-export function ThemeEditor({ initialSettings, initialBusinessSettings, userData }: ThemeEditorProps) {
+export function ThemeEditor({ initialSettings, initialBusinessSettings, userData, businessLockedBy = null }: ThemeEditorProps) {
   const t = useT();
   const router = useRouter();
 
@@ -496,6 +498,12 @@ export function ThemeEditor({ initialSettings, initialBusinessSettings, userData
         });
 
         if (res.status === 403) {
+          const body = await res.json().catch(() => null);
+          // Låst av organisationen — inte en premiumfråga.
+          if (body?.locked) {
+            showToast({ message: t("org.locked.theme", { org: businessLockedBy ?? "" }), tone: "error" });
+            return;
+          }
           requestPremium({ kind: "generic" });
           return;
         }

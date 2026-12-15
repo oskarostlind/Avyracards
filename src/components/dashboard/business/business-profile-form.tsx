@@ -13,10 +13,18 @@ type BusinessProfileFormProps = {
   user: User & { links: Link[] };
   /** Rapporterar osparade ändringar uppåt (varning vid lägesbyte). */
   onDirtyChange?: (dirty: boolean) => void;
+  /** Företagskonton: fält orgen låst för medlemmen. Servern ignorerar dem ändå. */
+  lockedFields?: string[];
+  orgName?: string | null;
 };
 
-export function BusinessProfileForm({ user, onDirtyChange }: BusinessProfileFormProps) {
+export function BusinessProfileForm({ user, onDirtyChange, lockedFields = [], orgName = null }: BusinessProfileFormProps) {
   const t = useT();
+  const isLocked = (field: string) => lockedFields.includes(field);
+  const lockedHint = t("org.locked.field", { org: orgName ?? "" });
+  // Låsta fält visas skrivskyddade med en förklaring.
+  const lockProps = (field: string) =>
+    isLocked(field) ? { readOnly: true, "aria-readonly": true, hint: lockedHint, className: "opacity-70" } : {};
   const router = useRouter();
   const toast = useDashboardToast();
   
@@ -200,7 +208,7 @@ export function BusinessProfileForm({ user, onDirtyChange }: BusinessProfileForm
         </div>
         <div className="grid gap-4 md:grid-cols-2">
           <TextField label={t("businessForm.jobTitle")} value={jobTitle} maxLength={120} onChange={(e) => setJobTitle(e.target.value)} placeholder={t("businessForm.jobTitlePlaceholder")} />
-          <TextField label={t("businessForm.company")} value={companyName} maxLength={160} autoComplete="organization" onChange={(e) => setCompanyName(e.target.value)} placeholder={t("businessForm.companyPlaceholder")} />
+          <TextField label={t("businessForm.company")} value={companyName} maxLength={160} autoComplete="organization" onChange={(e) => setCompanyName(e.target.value)} placeholder={t("businessForm.companyPlaceholder")} {...lockProps("companyName")} />
           <TextField label={t("businessForm.location")} value={location} maxLength={160} onChange={(e) => setLocation(e.target.value)} placeholder={t("businessForm.locationPlaceholder")} />
           <TextField
             className="md:col-span-2"
@@ -232,20 +240,31 @@ export function BusinessProfileForm({ user, onDirtyChange }: BusinessProfileForm
       </CollapsibleSection>
 
       <CollapsibleSection title={t("businessForm.companySection")} description={t("businessForm.companySectionDesc")} defaultOpen={false}>
-        <AvatarUploader
-          label={t("businessForm.companyLogo")}
-          value={companyLogoUrl}
-          onChange={(url) => {
-            setCompanyLogoUrl(url);
-            void saveImageField("companyLogoUrl", url);
-          }}
-          onUploadStart={() => setUploading(true)}
-          onUploadEnd={() => setUploading(false)}
-        />
-        <TextAreaField label={t("businessForm.companyDescription")} value={companyDescription} maxLength={1000} onChange={(e) => setCompanyDescription(e.target.value)} placeholder={t("businessForm.companyDescriptionPlaceholder")} />
+        {isLocked("companyLogoUrl") ? (
+          <div className="space-y-1.5">
+            <p className="text-[13px] font-semibold text-slate-300">{t("businessForm.companyLogo")}</p>
+            {companyLogoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={companyLogoUrl} alt="" className="h-16 w-16 rounded-xl border border-white/10 bg-slate-900 object-contain" />
+            )}
+            <p className="text-[13px] leading-snug text-slate-500">{lockedHint}</p>
+          </div>
+        ) : (
+          <AvatarUploader
+            label={t("businessForm.companyLogo")}
+            value={companyLogoUrl}
+            onChange={(url) => {
+              setCompanyLogoUrl(url);
+              void saveImageField("companyLogoUrl", url);
+            }}
+            onUploadStart={() => setUploading(true)}
+            onUploadEnd={() => setUploading(false)}
+          />
+        )}
+        <TextAreaField label={t("businessForm.companyDescription")} value={companyDescription} maxLength={1000} onChange={(e) => setCompanyDescription(e.target.value)} placeholder={t("businessForm.companyDescriptionPlaceholder")} {...lockProps("companyDescription")} />
         <div className="grid gap-4 md:grid-cols-2">
-          <TextField label={t("businessForm.website")} {...urlProps} value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} onBlur={(e) => setCompanyWebsite(withHttps(e.target.value))} placeholder="företag.se" />
-          <TextField label={t("businessForm.careerPage")} {...urlProps} value={careerPageUrl} onChange={(e) => setCareerPageUrl(e.target.value)} onBlur={(e) => setCareerPageUrl(withHttps(e.target.value))} placeholder="företag.se/karriar" />
+          <TextField label={t("businessForm.website")} {...urlProps} value={companyWebsite} onChange={(e) => setCompanyWebsite(e.target.value)} onBlur={(e) => setCompanyWebsite(withHttps(e.target.value))} placeholder="företag.se" {...lockProps("companyWebsite")} />
+          <TextField label={t("businessForm.careerPage")} {...urlProps} value={careerPageUrl} onChange={(e) => setCareerPageUrl(e.target.value)} onBlur={(e) => setCareerPageUrl(withHttps(e.target.value))} placeholder="företag.se/karriar" {...lockProps("careerPageUrl")} />
         </div>
       </CollapsibleSection>
 
