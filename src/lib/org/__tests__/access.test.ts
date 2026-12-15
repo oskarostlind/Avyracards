@@ -6,7 +6,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 
 type UserRow = { id: string; organizationId: string | null };
-type OrgRow = { id: string; name: string; lockedFields: string[] };
+type OrgRow = {
+  id: string;
+  name: string;
+  lockedFields: string[];
+  subscriptionStatus?: string | null;
+  currentPeriodEnd?: Date | null;
+  compSeats?: number;
+};
 type RoleRow = { organizationId: string; userId: string; role: "OWNER" | "ADMIN" };
 
 const db = {
@@ -21,7 +28,10 @@ vi.mock("@/lib/prisma", () => ({
       findUnique: vi.fn(async ({ where }: any) => {
         const u = db.users.find((x) => x.id === where.id);
         if (!u) return null;
-        const org = db.orgs.find((o) => o.id === u.organizationId) ?? null;
+        const o = db.orgs.find((x) => x.id === u.organizationId) ?? null;
+        const org = o
+          ? { subscriptionStatus: null, currentPeriodEnd: null, compSeats: 0, ...o }
+          : null;
         return { id: u.id, organizationId: u.organizationId, organization: org };
       }),
     },
@@ -62,7 +72,8 @@ import {
 
 beforeEach(() => {
   db.orgs = [
-    { id: "org-a", name: "Kundnytt", lockedFields: ["companyName", "theme"] },
+    // Premiumorg (låsen gäller bara för premium).
+    { id: "org-a", name: "Kundnytt", lockedFields: ["companyName", "theme"], subscriptionStatus: "active" },
     { id: "org-b", name: "Annat AB", lockedFields: [] },
   ];
   db.users = [
@@ -151,6 +162,18 @@ describe("resolveActingProfile", () => {
     expect(acting.onBehalf).toBe(false);
     expect(acting.lockedFields).toEqual(["theme", "companyName"]);
     expect(acting.organization).toEqual({ id: "org-a", name: "Kundnytt" });
+  });
+
+  it("gratisorg: lockedFields ligger kvar men enforce:as inte", async () => {
+    db.orgs[0] = { ...db.orgs[0], subscriptionStatus: "canceled", compSeats: 0 };
+    const acting = await resolveActingProfile({ id: "member" }, null);
+    expect(acting.lockedFields).toEqual([]);
+    expect(acting.organization).toEqual({ id: "org-a", name: "Kundnytt" });
+  });
+
+  it("gratisplatser räcker för att låsen ska gälla", async () => {
+    db.orgs[0] = { ...db.orgs[0], subscriptionStatus: null, compSeats: 3 };
+    expect((await resolveActingProfile({ id: "member" }, null)).lockedFields).toEqual(["theme", "companyName"]);
   });
 
   it("medlem som också är org-admin: inga låsta fält på egen profil", async () => {

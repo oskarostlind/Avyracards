@@ -5,6 +5,7 @@ import type { Actor } from "@/lib/org/access";
 import { orgGrantsPremium } from "@/lib/org/premium";
 import { countUsedSeats, summarizeSeats, type SeatSummary } from "@/lib/org/seats";
 import { inviteState, type InviteState } from "@/lib/org/invite-token";
+import { hasLiveOrgSubscription } from "@/lib/org/billing";
 
 /**
  * Data till org-dashboarden (/dashboard/org/[orgId]). Två frågor för orgen +
@@ -46,6 +47,14 @@ export type OrgDashboardData = {
   };
   premium: boolean;
   seats: SeatSummary;
+  billing: {
+    paidSeats: number;
+    compSeats: number;
+    status: string | null;
+    currentPeriodEnd: Date | null;
+    hasLiveSubscription: boolean;
+    hasCustomer: boolean;
+  };
   members: OrgMemberRow[];
   /** OWNER/ADMIN som inte är medlemmar (admin behöver inte vara medlem). */
   outsideAdmins: { id: string; name: string | null; username: string; role: OrgRole }[];
@@ -73,6 +82,8 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
       compSeats: true,
       subscriptionStatus: true,
       currentPeriodEnd: true,
+      stripeCustomerId: true,
+      stripeSubscriptionId: true,
       roles: {
         orderBy: { createdAt: "asc" },
         take: 200,
@@ -119,6 +130,14 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
     },
     premium: orgGrantsPremium(org),
     seats: summarizeSeats(org, used),
+    billing: {
+      paidSeats: org.seats,
+      compSeats: org.compSeats,
+      status: org.subscriptionStatus,
+      currentPeriodEnd: org.currentPeriodEnd,
+      hasLiveSubscription: hasLiveOrgSubscription(org),
+      hasCustomer: Boolean(org.stripeCustomerId),
+    },
     members: org.members.map((m) => ({
       id: m.id,
       name: m.name,

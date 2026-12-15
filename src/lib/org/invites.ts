@@ -20,6 +20,8 @@ import {
   type InviteState,
 } from "@/lib/org/invite-token";
 import type { Locale } from "@/i18n/config";
+import { readSignupSourceData } from "@/lib/signup-source-server";
+import { runSignupSideEffects } from "@/lib/signup-effects";
 
 /**
  * Inbjudningar till organisationer (fas 2–3).
@@ -383,10 +385,14 @@ export async function registerViaInvite(
     throw new InviteUsernameError("taken");
   }
 
-  let user: { id: string; email: string };
+  // Var personen kom ifrån (first touch) — samma som vanlig registrering.
+  const signupSource = readSignupSourceData();
+
+  let user: { id: string; email: string; username: string };
   try {
     user = await prisma.user.create({
       data: {
+        ...signupSource,
         email: invite.email,
         username,
         name: input.name?.trim().slice(0, 100) || null,
@@ -397,7 +403,7 @@ export async function registerViaInvite(
         hasSeenOnboarding: true,
         locale: input.locale ?? null,
       },
-      select: { id: true, email: true },
+      select: { id: true, email: true, username: true },
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -409,6 +415,9 @@ export async function registerViaInvite(
   }
 
   await acceptInviteForUser(token, user.id, { businessMode: true });
+  // Founders-löpnummer + admin-notis, som vid vanlig registrering. Efter att
+  // inbjudan accepterats, så att ett misslyckat accept inte ger en notis.
+  await runSignupSideEffects(user, "invite", signupSource);
   return { userId: user.id, email: user.email };
 }
 

@@ -10,6 +10,7 @@ import { normalizeLockedFields } from "@/lib/org/fields";
 import { NoFreeSeatsError } from "@/lib/org/seats";
 import { syncOrgPremium } from "@/lib/org/premium";
 import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand, removeMember } from "@/lib/org/members";
+import { wouldRemoveLastOwner } from "@/lib/org/offboarding";
 import { InvalidUsernameError, UsernameTakenError, createManagedProfile } from "@/lib/org/managed";
 import { slugifyOrgName, uniqueOrgSlug } from "@/lib/org/create";
 import { normalizeOrgNumber } from "@/lib/org/org-number";
@@ -204,6 +205,16 @@ export async function addOrgRoleAction(orgId: string, formData: FormData) {
   if (!user) back(orgId, { error: "notFound" });
   const role = parseRole(text(formData, "role", 10));
 
+  // Sista ägaren får inte degraderas till admin.
+  const [current, owners] = await Promise.all([
+    prisma.organizationRole.findUnique({
+      where: { organizationId_userId: { organizationId: orgId, userId: user.id } },
+      select: { role: true },
+    }),
+    prisma.organizationRole.count({ where: { organizationId: orgId, role: OrgRole.OWNER } }),
+  ]);
+  if (wouldRemoveLastOwner(owners, current?.role, role)) back(orgId, { error: "lastOwner" });
+
   await prisma.organizationRole.upsert({
     where: { organizationId_userId: { organizationId: orgId, userId: user.id } },
     create: { organizationId: orgId, userId: user.id, role },
@@ -214,6 +225,11 @@ export async function addOrgRoleAction(orgId: string, formData: FormData) {
 
 export async function removeOrgRoleAction(orgId: string, roleId: string) {
   await requireAdmin();
+  const [current, owners] = await Promise.all([
+    prisma.organizationRole.findFirst({ where: { id: roleId, organizationId: orgId }, select: { role: true } }),
+    prisma.organizationRole.count({ where: { organizationId: orgId, role: OrgRole.OWNER } }),
+  ]);
+  if (wouldRemoveLastOwner(owners, current?.role, null)) back(orgId, { error: "lastOwner" });
   await prisma.organizationRole.deleteMany({ where: { id: roleId, organizationId: orgId } });
   back(orgId, { notice: "roleRemoved" });
 }

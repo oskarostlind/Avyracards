@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { getProfileData } from "@/lib/profile-mapper";
+import { getProfileData, resolveWorksAt } from "@/lib/profile-mapper";
 
 /**
  * Regressionstester för profil-mappern (ClickUp 86c6rbe2j).
@@ -194,5 +194,23 @@ describe("getProfileData – BUSINESS", () => {
   it("hanterar användare helt utan länkar", () => {
     const data = getProfileData(baseUser({ links: undefined }), "BUSINESS");
     expect(data.links).toEqual([]);
+  });
+});
+
+describe("worksAt (företagskonton)", () => {
+  const org = { name: "Kundnytt", publicProfileUserId: "bolag", publicProfileUsername: "kundnytt" };
+
+  it("medlem i BUSINESS-läge får 'Jobbar på' med länk till bolagsprofilen", () => {
+    const data = getProfileData({ id: "anna", username: "anna", organization: org, links: [] }, "BUSINESS");
+    expect(data.worksAt).toEqual({ orgName: "Kundnytt", username: "kundnytt" });
+  });
+
+  it("inte i SOCIAL-läge, inte på bolagsprofilen själv, inte utan bolagsprofil", () => {
+    expect(getProfileData({ id: "anna", username: "anna", organization: org, links: [] }, "SOCIAL").worksAt).toBeNull();
+    expect(getProfileData({ id: "bolag", username: "kundnytt", organization: org, links: [] }, "BUSINESS").worksAt).toBeNull();
+    expect(
+      resolveWorksAt("anna", { name: "Kundnytt", publicProfileUserId: null, publicProfileUsername: null }, "BUSINESS"),
+    ).toBeNull();
+    expect(getProfileData({ id: "x", username: "x", links: [] }, "BUSINESS").worksAt).toBeNull();
   });
 });

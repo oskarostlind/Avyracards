@@ -12,9 +12,11 @@ interface Props {
   defaultEmail?: string;
   /** Förifyll användarnamn så korten kopplas till det kontot direkt. */
   defaultUsername?: string;
+  /** Valbara organisationer — ordern blir då en företagsorder (kortpool). */
+  organizations?: { id: string; name: string }[];
 }
 
-export function GiftOrderForm({ variants, defaultEmail, defaultUsername }: Props) {
+export function GiftOrderForm({ variants, defaultEmail, defaultUsername, organizations = [] }: Props) {
   const t = useT();
   const router = useRouter();
 
@@ -26,6 +28,7 @@ export function GiftOrderForm({ variants, defaultEmail, defaultUsername }: Props
   const [quantity, setQuantity] = useState(1);
   const [customerEmail, setCustomerEmail] = useState(defaultEmail ?? "");
   const [username, setUsername] = useState(defaultUsername ?? "");
+  const [organizationId, setOrganizationId] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,6 +43,7 @@ export function GiftOrderForm({ variants, defaultEmail, defaultUsername }: Props
           quantity,
           customerEmail: customerEmail.trim(),
           username: username.trim() || undefined,
+          organizationId: organizationId || undefined,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -173,6 +177,32 @@ export function GiftOrderForm({ variants, defaultEmail, defaultUsername }: Props
             {t("admin.giftOrder.usernameHint")}
           </p>
         </div>
+        {organizations.length > 0 && (
+          <div>
+            <label
+              htmlFor="gift-organization"
+              className="mb-1 block text-xs text-nordic-highlight"
+            >
+              {t("admin.giftOrder.organizationLabel")}
+            </label>
+            <select
+              id="gift-organization"
+              value={organizationId}
+              onChange={(e) => setOrganizationId(e.target.value)}
+              className="w-full rounded-lg border border-nordic-highlight/40 bg-slate-900/50 px-3 py-2 text-sm text-slate-200 focus:border-purple-500 focus:outline-none"
+            >
+              <option value="">{t("admin.giftOrder.organizationNone")}</option>
+              {organizations.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-[11px] text-nordic-highlight">
+              {t("admin.giftOrder.organizationHint")}
+            </p>
+          </div>
+        )}
       </div>
 
       {error && (

@@ -7,10 +7,8 @@ import { z } from "zod";
 import { getLocale, getT } from "@/i18n/server";
 import { unsupportedPrimaryLanguage } from "@/i18n/config";
 import type { Translator } from "@/i18n";
-import { grantSignupCollectibles } from "@/lib/collectibles";
-import { notifyAdmins } from "@/lib/admin-alerts";
 import { readSignupSourceData } from "@/lib/signup-source-server";
-import { describeSignupSource } from "@/lib/signup-source";
+import { runSignupSideEffects } from "@/lib/signup-effects";
 
 export const runtime = "nodejs";
 
@@ -154,20 +152,10 @@ export async function POST(req: Request) {
        console.log(`[register] User ${user.email} auto-verified due to purchase session.`);
     }
 
-    // Limited edition: Founders-löpnummer till de första kontona. Efter
-    // mailsteget — annars skulle en rollbackad registrering bränna ett nummer
-    // (de återanvänds aldrig). Kastar aldrig.
-    await grantSignupCollectibles(user.id);
-
-    // Pinga admin om den nya användaren. Efter mailet så att en rollbackad
-    // registrering inte ger en notis. Kastar aldrig.
-    await notifyAdmins({
-      type: "new_user",
-      email: user.email,
-      username: user.username,
-      via: "email",
-      source: describeSignupSource(signupSource),
-    });
+    // Founders-löpnummer + admin-notis. Efter mailsteget — en rollbackad
+    // registrering ska varken bränna ett nummer (de återanvänds aldrig) eller
+    // ge en notis. Samma funktion för alla vägar in (Apple, /join). Kastar aldrig.
+    await runSignupSideEffects(user, "email", signupSource);
 
     return NextResponse.json({ ok: true }, { status: 201 });
 

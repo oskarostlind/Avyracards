@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import type { Stripe } from "stripe";
 import { z } from "zod";
 import { PREMIUM_6MO_PRICE_ORE } from "@/lib/constants";
+import { canManageOrg } from "@/lib/org/access";
 
 // --- VALIDATION SCHEMAS ---
 const cartItemSchema = z.object({
@@ -26,6 +27,8 @@ const checkoutSchema = z.object({
   design: z.string().optional(),
   material: z.string().optional(),
   customPrintUrl: z.string().nullable().optional(),
+  // Kortköp för ett företag (från org-dashboarden, /order?org=…).
+  organizationId: z.string().min(1).max(64).optional(),
 });
 
 export async function POST(req: Request) {
@@ -42,6 +45,17 @@ export async function POST(req: Request) {
 
     if (!result.success) {
       return new NextResponse("Invalid request data", { status: 400 });
+    }
+
+    // 0. Företagsorder: köparen måste vara admin i orgen (eller plattformsadmin).
+    const organizationId = result.data.organizationId ?? null;
+    if (organizationId) {
+      const allowed = await canManageOrg(
+        { id: userId, role: sessionAuth.user?.role ?? null },
+        organizationId,
+        "ADMIN"
+      );
+      if (!allowed) return new NextResponse("Forbidden", { status: 403 });
     }
 
     // 1. Normalisera indata
@@ -119,7 +133,9 @@ export async function POST(req: Request) {
     }
 
     // B. Hantera Premium Bundle
-    const premiumOption = result.data.premiumOption;
+    // Premium för företag köps per plats (betalningsfliken), aldrig som
+    // tillägg på en kortorder.
+    const premiumOption = organizationId ? "none" : result.data.premiumOption;
 
     if (premiumOption === "1mo") {
         line_items.push({
@@ -165,7 +181,9 @@ export async function POST(req: Request) {
       line_items,
       mode: hasSubscription ? "subscription" : "payment", 
       success_url: successUrl,
-      cancel_url: `${baseUrl}/order`,
+      cancel_url: organizationId
+        ? `${baseUrl}/order?org=${encodeURIComponent(organizationId)}`
+        : `${baseUrl}/order`,
       // Kassan och Stripes kvitto på samma språk som sajten.
       locale,
 
@@ -174,7 +192,8 @@ export async function POST(req: Request) {
         locale,
         type: "bundle_order",
         premiumOption: premiumOption,
-        hasCustomPrint: itemsToProcess.some(i => i.customPrintUrl) ? "true" : "false"
+        hasCustomPrint: itemsToProcess.some(i => i.customPrintUrl) ? "true" : "false",
+        ...(organizationId ? { organizationId } : {}),
       },
       
       shipping_address_collection: {

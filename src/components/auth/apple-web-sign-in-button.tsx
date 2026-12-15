@@ -66,6 +66,8 @@ interface AppleWebSignInButtonProps {
   variant?: "signIn" | "continue";
   /** Visa "eller"-avdelare under knappen (försvinner tillsammans med knappen). */
   withDivider?: boolean;
+  /** "company": nytt Apple-konto skapas som företagskonto (/register?type=company). */
+  flow?: "company";
 }
 
 // Fel som betyder att användaren själv avbröt — ska hanteras tyst.
@@ -106,6 +108,7 @@ export function AppleWebSignInButton({
   callbackUrl = "/dashboard",
   variant = "signIn",
   withDivider = false,
+  flow,
 }: AppleWebSignInButtonProps) {
   const t = useT();
   const locale = useLocale();
@@ -218,6 +221,7 @@ export function AppleWebSignInButton({
             email: result.user?.email ?? null,
             givenName: result.user?.name?.firstName ?? null,
             familyName: result.user?.name?.lastName ?? null,
+            ...(flow ? { flow } : {}),
           }),
         });
 

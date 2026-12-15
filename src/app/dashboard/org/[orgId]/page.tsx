@@ -9,17 +9,23 @@ import { getOrgDashboardData, type OrgDashboardData } from "@/lib/org/dashboard"
 import { brandAccent, matchBrandTemplate } from "@/lib/org/brand-theme";
 import type { Translator } from "@/i18n";
 import { EditAsButton } from "@/components/org/acting-controls";
-import { ConfirmSubmitButton } from "@/components/org/confirm-submit-button";
+import { OffboardDialog } from "@/components/org/offboard-dialog";
+import { OrgBillingPanel } from "@/components/org/billing-panel";
+import { listOrgCards, type OrgCardRow } from "@/lib/org/cards";
 import { ImageField } from "@/components/org/image-field";
 import { BrandPicker } from "@/components/org/brand-picker";
 import {
   applyBrandToAllAction,
+  assignCardAction,
   createManagedMemberAction,
+  detachMemberAction,
+  handOverProfileAction,
   inviteMembersAction,
   inviteTakeoverAction,
   joinAsMemberAction,
-  removeOrgMemberAction,
   resendInviteAction,
+  revokeCardAction,
+  suspendManagedProfileAction,
   revokeInviteAction,
   setAdminRoleAction,
   updateCompanyAction,
@@ -44,7 +50,7 @@ export default async function OrgDashboardPage({
   searchParams,
 }: {
   params: { orgId: string };
-  searchParams: { tab?: string; notice?: string; error?: string; count?: string; skipped?: string };
+  searchParams: { tab?: string; notice?: string; error?: string; count?: string; skipped?: string; billing?: string };
 }) {
   const session = await auth();
   if (!session?.user?.id) redirect(`/login?callbackUrl=${encodeURIComponent(`/dashboard/org/${params.orgId}`)}`);
@@ -57,6 +63,8 @@ export default async function OrgDashboardPage({
   const t = getT();
   const tab: Tab = (TABS as readonly string[]).includes(searchParams.tab ?? "") ? (searchParams.tab as Tab) : "members";
   const icons: Record<Tab, typeof Users> = { members: Users, company: Building2, billing: CreditCard, cards: IdCard };
+  const canManageBilling = data.actorRole === "OWNER" || session.user.role === "ADMIN";
+  const cards = tab === "cards" ? await listOrgCards(data.org.id) : [];
 
   return (
     // overflow-x-clip: medlemstabellen scrollar i sin egen behållare, sidan aldrig i sidled.
@@ -116,31 +124,34 @@ export default async function OrgDashboardPage({
           })}
         </nav>
 
-        {tab === "members" && <MembersTab data={data} actorId={actor.id} t={t} />}
+        {tab === "members" && <MembersTab data={data} actorId={actor.id} isPlatformAdmin={session.user.role === "ADMIN"} t={t} />}
         {tab === "company" && <CompanyTab data={data} t={t} />}
         {tab === "billing" && (
-          <section className={cardClass}>
-            <h2 className="text-lg font-semibold text-nordic-secondary">{t("org.dashboard.billing.title")}</h2>
-            <p className="text-sm text-nordic-highlight">{t("org.dashboard.billing.soon")}</p>
-          </section>
+          <OrgBillingPanel
+            state={{
+              orgId: data.org.id,
+              canManage: canManageBilling,
+              premium: data.premium,
+              paidSeats: data.billing.paidSeats,
+              compSeats: data.billing.compSeats,
+              usedSeats: data.seats.used,
+              status: data.billing.status,
+              currentPeriodEnd: data.billing.currentPeriodEnd?.toISOString() ?? null,
+              hasLiveSubscription: data.billing.hasLiveSubscription,
+              hasCustomer: data.billing.hasCustomer,
+              justPaid: searchParams.billing === "success",
+            }}
+          />
         )}
-        {tab === "cards" && (
-          <section className={cardClass}>
-            <h2 className="text-lg font-semibold text-nordic-secondary">{t("org.dashboard.cards.title")}</h2>
-            <p className="text-sm text-nordic-highlight">{t("org.dashboard.cards.soon")}</p>
-            <Link href="/order" className="inline-flex min-h-[44px] items-center text-sm font-bold text-nordic-accent">
-              {t("org.dashboard.cards.order")}
-            </Link>
-          </section>
-        )}
+        {tab === "cards" && <CardsTab data={data} cards={cards} t={t} />}
       </div>
     </div>
   );
 }
 
-function MembersTab({ data, actorId, t }: { data: OrgDashboardData; actorId: string; t: Translator }) {
+function MembersTab({ data, actorId, isPlatformAdmin, t }: { data: OrgDashboardData; actorId: string; isPlatformAdmin: boolean; t: Translator }) {
   const orgId = data.org.id;
-  const isOwner = data.actorRole === "OWNER";
+  const isOwner = data.actorRole === "OWNER" || isPlatformAdmin;
 
   return (
     <div className="space-y-6">
@@ -148,6 +159,18 @@ function MembersTab({ data, actorId, t }: { data: OrgDashboardData; actorId: str
         <h2 className="flex items-center gap-2 text-lg font-semibold text-nordic-secondary">
           <Users size={18} aria-hidden /> {t("org.dashboard.members.title")}
         </h2>
+
+        {data.premium && data.seats.free <= 0 && (
+          <div
+            data-testid="org-seats-full"
+            className="flex flex-col gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span>{t("org.dashboard.members.seatsFull", { total: data.seats.total })}</span>
+            <Link href={`/dashboard/org/${orgId}?tab=billing`} className="font-semibold text-nordic-accent">
+              {t("org.dashboard.members.addSeats")}
+            </Link>
+          </div>
+        )}
 
         {!data.actorIsMember && (
           <form action={joinAsMemberAction.bind(null, orgId)} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-slate-950/40 p-3 text-sm text-nordic-highlight sm:flex-row sm:items-center sm:justify-between">
@@ -197,14 +220,17 @@ function MembersTab({ data, actorId, t }: { data: OrgDashboardData; actorId: str
                             </button>
                           </form>
                         )}
-                        <form action={removeOrgMemberAction.bind(null, orgId, m.id)}>
-                          <ConfirmSubmitButton
-                            confirmText={t("org.dashboard.members.removeConfirm", { name: m.name || m.username })}
-                            className="min-h-[36px] rounded-lg border border-red-500/30 px-3 text-xs font-semibold text-red-300 transition hover:bg-red-500/10"
-                          >
-                            {t("org.dashboard.members.remove")}
-                          </ConfirmSubmitButton>
-                        </form>
+                        <OffboardDialog
+                          name={m.name || m.username}
+                          isManaged={m.isManaged}
+                          isOwner={m.role === "OWNER"}
+                          successors={data.members
+                            .filter((o) => o.id !== m.id && !o.isPublicProfile)
+                            .map((o) => ({ id: o.id, label: `${o.name || o.username} (@${o.username})` }))}
+                          detachAction={detachMemberAction.bind(null, orgId, m.id)}
+                          handOverAction={handOverProfileAction.bind(null, orgId, m.id)}
+                          suspendAction={suspendManagedProfileAction.bind(null, orgId, m.id)}
+                        />
                       </div>
                       {m.isManaged && (
                         <form action={inviteTakeoverAction.bind(null, orgId, m.id)} className="mt-2 flex flex-wrap justify-end gap-2">
@@ -282,6 +308,14 @@ function MembersTab({ data, actorId, t }: { data: OrgDashboardData; actorId: str
             {t("org.dashboard.invite.emails")}
             <textarea name="emails" required rows={4} className={`${inputClass} min-h-[110px]`} placeholder={t("org.invite.emailsPlaceholder")} />
           </label>
+          <div className={labelClass}>
+            <label htmlFor={`invite-role-${orgId}`}>{t("org.dashboard.invite.role")}</label>
+            <select id={`invite-role-${orgId}`} name="role" defaultValue="" className={inputClass}>
+              <option value="">{t("org.dashboard.invite.roleMember")}</option>
+              {isOwner && <option value="ADMIN">{t("org.dashboard.invite.roleAdmin")}</option>}
+            </select>
+          </div>
+          {!isOwner && <p className="text-[13px] text-slate-500">{t("org.dashboard.invite.roleOwnerOnly")}</p>}
           <p className="text-[13px] text-slate-500">
             {data.premium ? t("org.dashboard.invite.hintPremium", { free: data.seats.free }) : t("org.dashboard.invite.hintFree")}
           </p>
@@ -398,5 +432,79 @@ function CompanyTab({ data, t }: { data: OrgDashboardData; t: Translator }) {
         </form>
       </section>
     </div>
+  );
+}
+
+function CardsTab({ data, cards, t }: { data: OrgDashboardData; cards: OrgCardRow[]; t: Translator }) {
+  const orgId = data.org.id;
+  const free = cards.filter((c) => !c.assignedUser && c.status === "UNCLAIMED").length;
+
+  return (
+    <section className={cardClass}>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-nordic-secondary">
+            <IdCard size={18} aria-hidden /> {t("org.dashboard.cards.title")}
+          </h2>
+          <p className="text-sm text-nordic-highlight">{t("org.dashboard.cards.intro")}</p>
+          {cards.length > 0 && (
+            <p className="text-xs text-slate-500">{t("org.dashboard.cards.stats", { total: cards.length, free })}</p>
+          )}
+        </div>
+        <Link href={`/order?org=${orgId}`} className="inline-flex min-h-[44px] items-center text-sm font-bold text-nordic-accent">
+          {t("org.dashboard.cards.order")}
+        </Link>
+      </div>
+
+      {cards.length === 0 ? (
+        <p className="py-4 text-center text-sm text-nordic-highlight">{t("org.dashboard.cards.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-white/5">
+          {cards.map((card) => {
+            const isFree = !card.assignedUser && card.status === "UNCLAIMED";
+            return (
+              <li key={card.id} data-testid="org-card-row" className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <div className="font-mono text-sm font-semibold text-nordic-secondary">{card.cardCode}</div>
+                  <div className="text-xs text-nordic-highlight">
+                    {t(`org.dashboard.cards.status.${card.status}`)}
+                    {card.assignedUser && <> · {card.assignedUser.name || card.assignedUser.username} (@{card.assignedUser.username})</>}
+                  </div>
+                </div>
+                {isFree ? (
+                  <form action={assignCardAction.bind(null, orgId, card.id)} className="flex flex-wrap items-center gap-2">
+                    <select
+                      name="userId"
+                      required
+                      defaultValue=""
+                      aria-label={t("org.dashboard.cards.assignLabel", { code: card.cardCode })}
+                      className="min-h-[36px] max-w-[14rem] rounded-lg border border-white/10 bg-slate-900 px-2 text-xs text-nordic-secondary"
+                    >
+                      <option value="" disabled>
+                        {t("org.dashboard.cards.assignPlaceholder")}
+                      </option>
+                      {data.members.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {(m.name || m.username) + ` (@${m.username})`}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" className={smallButton}>
+                      {t("org.dashboard.cards.assign")}
+                    </button>
+                  </form>
+                ) : (
+                  <form action={revokeCardAction.bind(null, orgId, card.id)}>
+                    <button type="submit" className={smallButton} title={t("org.dashboard.cards.revokeHint")}>
+                      {t("org.dashboard.cards.revoke")}
+                    </button>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { canManageOrg } from "@/lib/org/access";
 
 const cartItemSchema = z.object({
   variantId: z.string().min(1),
@@ -17,6 +18,8 @@ const cartItemSchema = z.object({
 const paymentIntentSchema = z.object({
   items: z.array(cartItemSchema).min(1),
   premiumOption: z.enum(["none", "1mo", "6mo"]).optional().default("none"),
+  // Kortköp för ett företag (från org-dashboarden, /order?org=…).
+  organizationId: z.string().min(1).max(64).optional(),
 });
 
 const CUSTOM_PRINT_SURCHARGE_ORE = 10000;
@@ -36,7 +39,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid request data" }, { status: 400 });
     }
 
-    const { items, premiumOption } = parsed.data;
+    const { items } = parsed.data;
+    const organizationId = parsed.data.organizationId ?? null;
+    if (organizationId) {
+      const allowed = await canManageOrg(
+        { id: userId, role: sessionAuth.user?.role ?? null },
+        organizationId,
+        "ADMIN"
+      );
+      if (!allowed) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
+    }
+    // Företagsorder bär aldrig med sig ett premiumval.
+    const premiumOption = organizationId ? "none" : parsed.data.premiumOption;
 
     if (premiumOption === "6mo") {
       return NextResponse.json(
@@ -92,6 +108,7 @@ export async function POST(req: Request) {
         checkoutSource: "ios",
         locale: getLocale(),
         items: JSON.stringify(normalizedItems),
+        ...(organizationId ? { organizationId } : {}),
       },
       receipt_email: user?.email,
     });

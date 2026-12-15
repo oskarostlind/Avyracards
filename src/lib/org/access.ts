@@ -4,6 +4,7 @@ import type { OrgRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { normalizeLockedFields, type OrgLockableField } from "@/lib/org/fields";
+import { orgGrantsPremium } from "@/lib/org/premium";
 
 /**
  * Behörighet för företagskonton — ENDA stället där reglerna finns.
@@ -123,7 +124,14 @@ export type ActingProfile = {
 type TargetRow = {
   id: string;
   organizationId: string | null;
-  organization: { id: string; name: string; lockedFields: string[] } | null;
+  organization: {
+    id: string;
+    name: string;
+    lockedFields: string[];
+    subscriptionStatus: string | null;
+    currentPeriodEnd: Date | null;
+    compSeats: number;
+  } | null;
 };
 
 async function loadTarget(userId: string): Promise<TargetRow | null> {
@@ -132,7 +140,9 @@ async function loadTarget(userId: string): Promise<TargetRow | null> {
     select: {
       id: true,
       organizationId: true,
-      organization: { select: { id: true, name: true, lockedFields: true } },
+      organization: {
+        select: { id: true, name: true, lockedFields: true, subscriptionStatus: true, currentPeriodEnd: true, compSeats: true },
+      },
     },
   });
 }
@@ -173,7 +183,9 @@ export async function resolveActingProfile(
 
   const org = target?.organization ?? null;
   let lockedFields: OrgLockableField[] = [];
-  if (org && !onBehalf) {
+  // Varumärkeslåset är en premiumfunktion (beslut 3): när orgens premium
+  // upphör ligger lockedFields kvar i databasen men enforce:as inte.
+  if (org && !onBehalf && orgGrantsPremium(org)) {
     const locked = normalizeLockedFields(org.lockedFields);
     if (locked.length > 0) {
       const bypass = lockBypassRule({

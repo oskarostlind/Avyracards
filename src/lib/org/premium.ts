@@ -8,7 +8,13 @@ import { prisma } from "@/lib/prisma";
  * bort det vi själva har gett.
  */
 
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing"]);
+/**
+ * Prenumerationsstatusar som ger premium. past_due ingår: Stripe försöker dra
+ * betalningen igen under en period och medlemmarna ska inte tappa sina teman
+ * mitt i det. Blir det inte betalt går prenumerationen till canceled/unpaid
+ * (customer.subscription.updated/deleted) och premium tas bort.
+ */
+export const ACTIVE_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set(["active", "trialing", "past_due"]);
 
 export type OrgPremiumSource = {
   subscriptionStatus: string | null;

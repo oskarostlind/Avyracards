@@ -152,6 +152,7 @@ export default function RegisterForm({ selectedPlan = "free", initialMode = "soc
         callbackUrl={company ? "/onboarding/company" : destinationForPlan(activePlan)}
         variant="continue"
         withDivider
+        flow={company ? "company" : undefined}
       />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">

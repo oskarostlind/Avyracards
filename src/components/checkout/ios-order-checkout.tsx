@@ -23,12 +23,14 @@ interface IosOrderCheckoutProps {
   /** "1moIap" = löpande månadsprenumeration, köps via StoreKit precis som "6mo". */
   premiumOption: "none" | "1mo" | "1moIap" | "6mo";
   isPremium: boolean;
+  organizationId?: string | null;
 }
 
 export function IosOrderCheckout({
   items,
   premiumOption,
   isPremium,
+  organizationId,
 }: IosOrderCheckoutProps) {
   const t = useT();
   // Både månads- och 6-månadersvalet är digitala prenumerationer och måste
@@ -141,5 +143,5 @@ export function IosOrderCheckout({
   // StoreKit ovan, och "1mo" (startpaketets gratismånad) får aldrig levereras
   // via kortbetalningen i appen — ordern skickas därför alltid utan digitalt
   // premiumtillägg.
-  return <IosApplePayCheckout items={items} premiumOption="none" />;
+  return <IosApplePayCheckout items={items} premiumOption="none" organizationId={organizationId} />;
 }

@@ -47,6 +47,12 @@ interface OrderViewProps {
   profileSettings: CustomThemeSettings | null;
   /** Månadspris för premium (öre), från DB. Visas som jämförelsepris. */
   premiumMonthlyOre: number;
+  /**
+   * Kortköp för ett företag (/order?org=…, sidan har kontrollerat att köparen
+   * är admin). Korten hamnar i orgens pool och nivåvalet (premium) hoppas
+   * över — företagets premium köps per plats i org-dashboarden.
+   */
+  org?: { id: string; name: string } | null;
 }
 
 export default function OrderViewWrapper(props: OrderViewProps) {
@@ -63,7 +69,9 @@ export default function OrderViewWrapper(props: OrderViewProps) {
   );
 }
 
-function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bundleVariant, isPremium, isLoggedIn, profileData, profileSettings, premiumMonthlyOre }: OrderViewProps) {
+function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bundleVariant, isPremium: userIsPremium, isLoggedIn, profileData, profileSettings, premiumMonthlyOre, org = null }: OrderViewProps) {
+  // Företagsorder behandlas som premium här: inget nivåval, inget premiumtillägg.
+  const isPremium = userIsPremium || Boolean(org);
   const t = useT();
   /** Prisrad med rätt valutasuffix för valt språk ("299 kr" / "299 SEK"). */
   const price = (amount: number | string) => t("order.price", { amount: String(amount) });
@@ -287,7 +295,7 @@ function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bun
       // Checkout kräver inloggning — skicka till login med återvändo i stället
       // för att låta API:t svara 401 och visa ett kryptiskt felmeddelande.
       if (!isLoggedIn) {
-        window.location.href = "/login?callbackUrl=" + encodeURIComponent("/order");
+        window.location.href = "/login?callbackUrl=" + encodeURIComponent(org ? `/order?org=${org.id}` : "/order");
         return;
       }
 
@@ -332,7 +340,11 @@ function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bun
         const response = await fetch("/api/stripe/checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ items, premiumOption: safePremiumOption })
+          body: JSON.stringify({
+            items,
+            premiumOption: org ? "none" : safePremiumOption,
+            ...(org ? { organizationId: org.id } : {}),
+          })
         });
 
         if (response.status === 401) {
@@ -414,6 +426,15 @@ function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bun
       <div className="fixed bottom-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
 
       <div className="max-w-7xl w-full relative z-10">
+
+        {org && (
+          <p
+            data-testid="order-org-banner"
+            className="mx-auto mb-6 w-fit rounded-full border border-nordic-accent/30 bg-nordic-accent/10 px-4 py-2 text-sm font-semibold text-nordic-secondary"
+          >
+            {t("order.orgBanner", { org: org.name })}
+          </p>
+        )}
 
         {/* PROGRESS */}
         <div className="flex items-center justify-center gap-2 sm:gap-4 mb-8 lg:mb-12">
@@ -880,8 +901,9 @@ function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bun
                    {iosCheckoutItems && (
                      <IosOrderCheckout
                        items={iosCheckoutItems}
-                       premiumOption={premiumOption}
+                       premiumOption={org ? "none" : premiumOption}
                        isPremium={isPremium}
+                       organizationId={org?.id ?? null}
                      />
                    )}
                    {/* Köpvillkor (ClickUp 86ca6yfmy) */}

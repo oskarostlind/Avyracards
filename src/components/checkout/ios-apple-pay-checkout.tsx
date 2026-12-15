@@ -22,12 +22,15 @@ interface IosApplePayCheckoutProps {
     customPrintUrl?: string | null;
   }>;
   premiumOption: "none" | "1mo" | "6mo";
+  /** Kortköp för ett företag (fysiska kort, inte digitalt innehåll). */
+  organizationId?: string | null;
   onSuccess?: () => void;
 }
 
 export function IosApplePayCheckout({
   items,
   premiumOption,
+  organizationId,
   onSuccess,
 }: IosApplePayCheckoutProps) {
   const t = useT();
@@ -61,7 +64,7 @@ export function IosApplePayCheckout({
       const paymentIntentResponse = await fetch("/api/stripe/payment-intent", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items, premiumOption }),
+        body: JSON.stringify({ items, premiumOption, ...(organizationId ? { organizationId } : {}) }),
       });
 
       if (!paymentIntentResponse.ok) {

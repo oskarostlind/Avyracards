@@ -43,6 +43,12 @@ export interface PhysicalOrderFulfillmentInput {
    * språk, annars svenska. Sparas på ordern för "skickad"-mejlet.
    */
   locale?: string | null;
+  /**
+   * Företagsorder: korten hamnar i orgens pool (otilldelade) och ordern
+   * sparas som COMPANY med orgens namn. Anroparen har redan kontrollerat att
+   * köparen är admin i orgen; här kontrolleras bara att orgen finns.
+   */
+  organizationId?: string | null;
   items: PhysicalOrderItemInput[];
   shipping?: {
     name?: string | null;
@@ -77,6 +83,13 @@ export async function fulfillPhysicalCardOrder(
 
   const locale = await resolveOrderLocale(input);
 
+  const organization = input.organizationId
+    ? await prisma.organization.findUnique({
+        where: { id: input.organizationId },
+        select: { id: true, name: true },
+      })
+    : null;
+
   const order = await prisma.order.create({
     data: {
       locale,
@@ -87,7 +100,9 @@ export async function fulfillPhysicalCardOrder(
       currency: input.currency,
       status: "PAID",
       customerEmail: input.customerEmail,
-      customerType: "PRIVATE",
+      customerType: organization ? "COMPANY" : "PRIVATE",
+      companyName: organization?.name ?? null,
+      organizationId: organization?.id ?? null,
       userId: input.userId,
       quantity: input.items.reduce((sum, item) => sum + item.quantity, 0),
       shippingName: input.shipping?.name ?? null,
@@ -119,7 +134,8 @@ export async function fulfillPhysicalCardOrder(
         colorOption: item.color ?? "black",
         designTemplate: item.design ?? "minimal",
         printFileUrl: item.customPrintUrl ?? null,
-        assignedUserId: input.userId,
+        // Företagskort tilldelas medlemmar i org-dashboarden (fliken Kort).
+        assignedUserId: organization ? null : input.userId,
       });
     }
   }

@@ -82,7 +82,7 @@ export default async function AdminPage() {
 
   // Parallellt: ordrar att hantera, historik, samt giftbara varianter till
   // gratisorder-formuläret (samma data som /admin/orders skickar in).
-  const [todoOrders, recentOrders, giftableVariants] = await Promise.all([
+  const [todoOrders, recentOrders, giftableVariants, giftOrganizations] = await Promise.all([
     // 1. Ordrar som måste hanteras (Betalda men ej skickade), äldsta först (FIFO)
     prisma.order.findMany({
       where: { status: "PAID" },
@@ -98,6 +98,12 @@ export default async function AdminPage() {
       where: { isActive: true, type: "PHYSICAL" },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
+    }),
+    // Gratisorder kan kopplas till en organisation (företagets kortpool).
+    prisma.organization.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      take: 200,
     }),
   ]);
 
@@ -179,7 +185,7 @@ export default async function AdminPage() {
         </Link>
 
         {/* Gratisorder direkt från dashboarden — samma formulär som /admin/orders */}
-        <GiftOrderForm variants={giftableVariants} />
+        <GiftOrderForm variants={giftableVariants} organizations={giftOrganizations} />
       </div>
     </div>
 

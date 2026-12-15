@@ -35,6 +35,10 @@ describe("premium via org", () => {
   it("utgången eller inaktiv prenumeration ger inte premium", () => {
     expect(orgGrantsPremium({ subscriptionStatus: "active", currentPeriodEnd: new Date("2026-12-01"), compSeats: 0 }, now)).toBe(false);
     expect(orgGrantsPremium({ subscriptionStatus: "canceled", currentPeriodEnd: null, compSeats: 0 }, now)).toBe(false);
+    // past_due: Stripe försöker dra betalningen igen — premium ligger kvar tills
+    // prenumerationen blir canceled/unpaid.
+    expect(orgGrantsPremium({ subscriptionStatus: "past_due", currentPeriodEnd: new Date("2027-06-01"), compSeats: 0 }, now)).toBe(true);
+    expect(orgGrantsPremium({ subscriptionStatus: "unpaid", currentPeriodEnd: new Date("2027-06-01"), compSeats: 0 }, now)).toBe(false);
     expect(orgGrantsPremium({ subscriptionStatus: null, currentPeriodEnd: null, compSeats: 0 }, now)).toBe(false);
   });
 });

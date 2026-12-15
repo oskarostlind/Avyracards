@@ -11,7 +11,9 @@ import { normalizeOrgNumber } from "@/lib/org/org-number";
 import { isOrgPremium } from "@/lib/org/premium";
 import { NoFreeSeatsError } from "@/lib/org/seats";
 import { parseInviteEmails } from "@/lib/org/invite-token";
-import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand, removeMember } from "@/lib/org/members";
+import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand } from "@/lib/org/members";
+import { OffboardingError, detachMember, handOverManagedProfile, suspendManagedProfile } from "@/lib/org/offboarding";
+import { OrgCardError, assignOrgCard, revokeOrgCard } from "@/lib/org/cards";
 import { InvalidUsernameError, UsernameTakenError, createManagedProfile } from "@/lib/org/managed";
 import { InviteEmailTakenError, createInvites, createTakeoverInvite, resendInvite, revokeInvite } from "@/lib/org/invites";
 
@@ -23,7 +25,7 @@ import { InviteEmailTakenError, createInvites, createTakeoverInvite, resendInvit
  */
 
 type Outcome = { notice: string; extra?: Record<string, string | number> } | { error: string };
-type Tab = "members" | "company";
+type Tab = "members" | "company" | "billing" | "cards";
 
 async function requireOrg(orgId: string, need: OrgRole = OrgRole.ADMIN) {
   const session = await auth();
@@ -138,9 +140,13 @@ export async function inviteMembersAction(orgId: string, formData: FormData) {
   if (invalid.length > 0) back(orgId, "members", { error: "invalidEmails" });
   if (valid.length === 0) back(orgId, "members", { error: "noEmails" });
 
+  // Bjud in direkt som admin: bara ägaren (eller plattformsadmin) får välja det.
+  const wantsAdmin = text(formData, "role", 10) === OrgRole.ADMIN;
+  if (wantsAdmin && !(await canManageOrg(actor, orgId, OrgRole.OWNER))) back(orgId, "members", { error: "ownerOnly" });
+
   let outcome: Outcome;
   try {
-    const result = await createInvites(orgId, valid, { invitedByUserId: actor.id });
+    const result = await createInvites(orgId, valid, { invitedByUserId: actor.id, role: wantsAdmin ? OrgRole.ADMIN : null });
     outcome = result.mailFailed.length > 0
       ? { error: "mailFailed" }
       : { notice: "invitesSent", extra: { count: result.sent.length, skipped: result.alreadyMember.length } };
@@ -217,14 +223,84 @@ export async function joinAsMemberAction(orgId: string) {
   back(orgId, "members", outcome);
 }
 
-/**
- * Ta bort medlem. Enkel version (fas 2–3): profilen lämnar orgen och behåller
- * sin data; full offboarding (överlämning, kort, redirect) kommer i fas 5.
- */
-export async function removeOrgMemberAction(orgId: string, userId: string) {
+// --- Offboarding (fas 5) ----------------------------------------------------------
+
+function offboardingOutcome(error: unknown): Outcome {
+  if (error instanceof OffboardingError) return { error: error.code };
+  throw error;
+}
+
+/** "Koppla loss": medlem med eget konto lämnar orgen, Social-profilen orörd. */
+export async function detachMemberAction(orgId: string, userId: string) {
   await requireOrg(orgId);
-  await removeMember(orgId, userId);
-  back(orgId, "members", { notice: "memberRemoved" });
+  let outcome: Outcome;
+  try {
+    const { cardsReturned } = await detachMember(orgId, userId);
+    outcome = { notice: "memberDetached", extra: { count: cardsReturned } };
+  } catch (error) {
+    outcome = offboardingOutcome(error);
+  }
+  back(orgId, "members", outcome);
+}
+
+/** Hanterad profil överlämnas till en annan medlem (kort + ev. direktlänk). */
+export async function handOverProfileAction(orgId: string, userId: string, formData: FormData) {
+  await requireOrg(orgId);
+  const successorId = text(formData, "successorId", 64);
+  let outcome: Outcome;
+  try {
+    const { cardsMoved } = await handOverManagedProfile(orgId, userId, successorId, {
+      redirect: formData.get("redirect") === "on",
+    });
+    outcome = { notice: "profileHandedOver", extra: { count: cardsMoved } };
+  } catch (error) {
+    outcome = offboardingOutcome(error);
+  }
+  back(orgId, "members", outcome);
+}
+
+/** "Ta bort profil": hanterad profil spärras med orsak (ingen hård radering). */
+export async function suspendManagedProfileAction(orgId: string, userId: string, formData: FormData) {
+  await requireOrg(orgId);
+  let outcome: Outcome;
+  try {
+    await suspendManagedProfile(orgId, userId, text(formData, "reason", 300) || null);
+    outcome = { notice: "profileRemoved" };
+  } catch (error) {
+    outcome = offboardingOutcome(error);
+  }
+  back(orgId, "members", outcome);
+}
+
+// --- Kort (fas 5) ---------------------------------------------------------------
+
+function cardOutcome(error: unknown): Outcome {
+  if (error instanceof OrgCardError) return { error: error.code };
+  throw error;
+}
+
+export async function assignCardAction(orgId: string, cardId: string, formData: FormData) {
+  await requireOrg(orgId);
+  const userId = text(formData, "userId", 64);
+  if (!userId) back(orgId, "cards", { error: "notMember" });
+  let outcome: Outcome = { notice: "cardAssigned" };
+  try {
+    await assignOrgCard(orgId, cardId, userId);
+  } catch (error) {
+    outcome = cardOutcome(error);
+  }
+  back(orgId, "cards", outcome);
+}
+
+export async function revokeCardAction(orgId: string, cardId: string) {
+  await requireOrg(orgId);
+  let outcome: Outcome = { notice: "cardRevoked" };
+  try {
+    await revokeOrgCard(orgId, cardId);
+  } catch (error) {
+    outcome = cardOutcome(error);
+  }
+  back(orgId, "cards", outcome);
 }
 
 // --- Roller (bara OWNER) ------------------------------------------------------------

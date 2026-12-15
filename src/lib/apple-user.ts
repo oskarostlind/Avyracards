@@ -3,10 +3,8 @@ import { getLocale } from "@/i18n/server";
 import type { Locale } from "@/i18n/config";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
-import { notifyAdmins } from "@/lib/admin-alerts";
-import { grantSignupCollectibles } from "@/lib/collectibles";
 import { readSignupSourceData } from "@/lib/signup-source-server";
-import { describeSignupSource } from "@/lib/signup-source";
+import { runSignupSideEffects } from "@/lib/signup-effects";
 
 function slugifyUsername(value: string): string {
   const base = value
@@ -44,6 +42,12 @@ export async function createUserFromApple(params: {
   appleId: string;
   email: string;
   name?: string | null;
+  /**
+   * "company": företagsflödet (/register?type=company). Samma som vanlig
+   * företagsregistrering: business-läge och inga sociala introbilder —
+   * företagsguiden (/onboarding/company) tar över.
+   */
+  flow?: "company" | null;
 }): Promise<{ id: string; email: string; username: string }> {
   const username = await createUniqueUsername(params.email.split("@")[0] ?? params.appleId);
 
@@ -59,6 +63,7 @@ export async function createUserFromApple(params: {
       appleEmail: params.email.toLowerCase(),
       emailVerified: new Date(),
       locale: currentRequestLocale(),
+      ...(params.flow === "company" ? { profileMode: "BUSINESS" as const, hasSeenOnboarding: true } : {}),
     },
     select: {
       id: true,
@@ -67,16 +72,9 @@ export async function createUserFromApple(params: {
     },
   });
 
-  // Limited edition (Founders). Kastar aldrig — får inte fälla inloggningen.
-  await grantSignupCollectibles(user.id);
-
-  await notifyAdmins({
-    type: "new_user",
-    email: user.email,
-    username: user.username,
-    via: "apple",
-    source: describeSignupSource(signupSource),
-  });
+  // Founders + admin-notis, samma funktion som vanlig registrering. Kastar
+  // aldrig — får inte fälla inloggningen.
+  await runSignupSideEffects(user, "apple", signupSource);
 
   return user;
 }
