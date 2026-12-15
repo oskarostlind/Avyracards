@@ -118,6 +118,7 @@ export default async function ThemesPage() {
         initialSettings={safeSocialSettings}
         initialBusinessSettings={safeBusinessSettings}
         userData={liveUserData}
+        businessOnly={acting.businessOnly}
         businessLockedBy={
           acting.lockedFields.includes("theme") ? acting.organization?.name ?? "" : null
         }

@@ -86,6 +86,43 @@ test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ pag
   expect(meAsManaged.username).toBe(org.managedUsername);
   expect(meAsManaged.lockedFields).toEqual([]);
 
+  // Hanterad profil har ingen egen ägare: org-admin får även Social-delen.
+  const managedBio = await adminPage.request.patch("/api/profile", { data: { bio: `Hanterad bio ${variant}` } });
+  expect(managedBio.status()).toBe(200);
+
+  // --- 5b. Medlem med eget konto: org-admin styr bara Business-delen --------
+  const memberOption = adminPage.locator("option", { hasText: `@${member.username}` });
+  await switcher.selectOption(await memberOption.getAttribute("value") ?? "");
+  await expect(adminPage.getByTestId("org-business-only-note")).toBeVisible();
+  // Ingen Social-växlare, bara Business.
+  await expect(adminPage.getByRole("radiogroup", { name: t("dashboard.mode.editing") })).toHaveCount(0);
+  await expect(adminPage.getByTestId("org-business-only-mode")).toBeVisible();
+  const asMember = await (await adminPage.request.get("/api/profile")).json();
+  expect(asMember.username).toBe(member.username);
+
+  const socialBio = await adminPage.request.patch("/api/profile", { data: { bio: "Kapad bio" } });
+  expect(socialBio.status()).toBe(403);
+  expect(await socialBio.json()).toMatchObject({ error: "orgBusinessOnly", fields: ["bio"] });
+  expect((await adminPage.request.patch("/api/profile", { data: { profileMode: "BUSINESS" } })).status()).toBe(403);
+  const socialLink = await adminPage.request.post("/api/links", {
+    data: { label: "Kapad länk", url: "https://example.com/social", mode: "SOCIAL" },
+  });
+  expect(socialLink.status()).toBe(403);
+  const socialTheme = await adminPage.request.post("/api/themes/save", { data: { mode: "SOCIAL", settings: {} } });
+  expect(socialTheme.status()).toBe(403);
+  // Business-delen går bra.
+  const businessEdit = await adminPage.request.patch("/api/profile", { data: { businessHeadline: `Org-rubrik ${variant}` } });
+  expect(businessEdit.status()).toBe(200);
+  const businessLink = await adminPage.request.post("/api/links", {
+    data: { label: `Org-medlemslänk ${variant}`, url: "https://example.com/member", mode: "BUSINESS" },
+  });
+  expect(businessLink.status()).toBe(201);
+  // Temaeditorn: bara Business, ingen lägesväxlare.
+  await adminPage.goto("/profile/themes");
+  await expect(adminPage.getByRole("button", { name: t("org.acting.back") })).toBeVisible();
+  await expect(adminPage.getByRole("radiogroup", { name: t("themes.editor.editingProfile") })).toHaveCount(0);
+  await adminPage.goto("/dashboard");
+
   await adminPage.getByRole("button", { name: t("org.acting.back") }).click();
   await expect(banner).toHaveCount(0);
   const meAgain = await (await adminPage.request.get("/api/profile")).json();

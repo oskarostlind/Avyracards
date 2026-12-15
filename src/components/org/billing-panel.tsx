@@ -10,6 +10,8 @@ import {
   ORG_MAX_SEATS,
   orgPriceLadder,
   orgSeatDiscount,
+  clampSeats,
+  orgMinSeats,
   orgSeatUnitPriceOre,
   orgTotalOre,
 } from "@/lib/org/pricing";
@@ -76,7 +78,16 @@ function SeatPicker({
   id: string;
 }) {
   const t = useT();
-  const clamp = (n: number) => Math.min(ORG_MAX_SEATS, Math.max(min, Number.isFinite(n) ? Math.floor(n) : min));
+  const clamp = (n: number) => clampSeats(n, min);
+  // Fältet klampas först när man lämnar det (blur/Enter) — klampning per
+  // tangenttryck gjorde att t.ex. "12" med minimum 5 blev 5 → 52. Giltiga
+  // värden slår igenom direkt (live-pris).
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    onChange(clamp(draft.trim() === "" ? min : Number(draft)));
+    setDraft(null);
+  };
   const btn =
     "flex h-11 w-11 items-center justify-center rounded-xl border border-white/15 text-nordic-secondary transition hover:bg-white/5 disabled:opacity-40";
   return (
@@ -90,8 +101,17 @@ function SeatPicker({
         inputMode="numeric"
         min={min}
         max={ORG_MAX_SEATS}
-        value={value}
-        onChange={(e) => onChange(clamp(Number(e.target.value)))}
+        value={draft ?? String(value)}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          // Giltigt värde → priset uppdateras direkt; annat väntar till blur.
+          const n = Number(e.target.value);
+          if (e.target.value.trim() !== "" && Number.isInteger(n) && n >= min && n <= ORG_MAX_SEATS) onChange(n);
+        }}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commit();
+        }}
         className="h-11 w-24 rounded-xl border border-white/10 bg-slate-900 px-3 text-center text-base font-semibold text-nordic-secondary outline-none focus:border-nordic-accent"
       />
       <button type="button" className={btn} onClick={() => onChange(clamp(value + 1))} disabled={value >= ORG_MAX_SEATS} aria-label={t("org.billing.increase")}>
@@ -134,7 +154,9 @@ export function OrgBillingPanel({ state }: { state: OrgBillingState }) {
   const isWeb = platform === "web";
   const inApp = platform === "ios" || platform === "android";
 
-  const minSeats = Math.max(1, state.usedSeats);
+  // Samma regel som servern (validateSeatCount): gratisplatserna täcker en del
+  // av medlemmarna, så minimum är max(1, used − comp) betalda platser.
+  const minSeats = orgMinSeats(state.usedSeats, state.compSeats);
   const [seats, setSeats] = useState(Math.max(minSeats, state.paidSeats || minSeats));
   const [busy, setBusy] = useState<null | "checkout" | "seats" | "portal">(null);
   const [error, setError] = useState<string | null>(null);

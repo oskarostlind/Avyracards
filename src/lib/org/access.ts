@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { normalizeLockedFields, type OrgLockableField } from "@/lib/org/fields";
 import { orgGrantsPremium } from "@/lib/org/premium";
+import { businessOnlyRule } from "@/lib/org/scope";
 
 /**
  * Behörighet för företagskonton — ENDA stället där reglerna finns.
@@ -115,6 +116,12 @@ export type ActingProfile = {
   profileUserId: string;
   /** Sant när aktören redigerar någon annans profil (org-admin/plattformsadmin). */
   onBehalf: boolean;
+  /**
+   * Sant när aktören bara får ändra BUSINESS-delen (org-admin som agerar för
+   * en medlem med eget konto). Falskt för egen profil, plattformsadmin och
+   * hanterade profiler. Se src/lib/org/scope.ts.
+   */
+  businessOnly: boolean;
   /** Låsta fält för den här redigeringen — tom om aktören får ändra allt. */
   lockedFields: OrgLockableField[];
   /** Orgen som äger profilens BUSINESS-del. */
@@ -124,6 +131,7 @@ export type ActingProfile = {
 type TargetRow = {
   id: string;
   organizationId: string | null;
+  isManaged: boolean;
   organization: {
     id: string;
     name: string;
@@ -140,6 +148,7 @@ async function loadTarget(userId: string): Promise<TargetRow | null> {
     select: {
       id: true,
       organizationId: true,
+      isManaged: true,
       organization: {
         select: { id: true, name: true, lockedFields: true, subscriptionStatus: true, currentPeriodEnd: true, compSeats: true },
       },
@@ -202,6 +211,11 @@ export async function resolveActingProfile(
     actorRole: actor.role ?? null,
     profileUserId: target?.id ?? actor.id,
     onBehalf,
+    businessOnly: businessOnlyRule({
+      onBehalf,
+      actorIsPlatformAdmin: platformAdmin,
+      targetIsManaged: target?.isManaged ?? false,
+    }),
     lockedFields,
     organization: org ? { id: org.id, name: org.name } : null,
   };

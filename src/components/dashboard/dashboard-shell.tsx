@@ -56,6 +56,11 @@ export type DashboardOrgContext = {
   /** Låsta fält för den här redigeringen (tom = allt får ändras). */
   lockedFields: string[];
   orgName: string | null;
+  /**
+   * Org-admin agerar för en medlem med eget konto: bara Business-delen får
+   * ändras (Social är personens egen). Dashboarden visar då bara Business.
+   */
+  businessOnly?: boolean;
 };
 
 function getEmailProviderLink(email: string) {
@@ -89,8 +94,10 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
   const toast = useDashboardToast();
   const headerBottom = useHeaderBottom();
 
+  const businessOnly = org?.businessOnly ?? false;
   const [activeMode, setActiveMode] = useState<"SOCIAL" | "BUSINESS">((user.profileMode as "SOCIAL" | "BUSINESS") ?? "SOCIAL");
-  const [viewMode, setViewMode] = useState<"SOCIAL" | "BUSINESS">(activeMode);
+  // businessOnly: alltid Business — Social-växlaren och live-knappen visas inte.
+  const [viewMode, setViewMode] = useState<"SOCIAL" | "BUSINESS">(businessOnly ? "BUSINESS" : activeMode);
   const [tab, setTab] = useState<DashboardTab>("links");
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -152,7 +159,7 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
   }, []);
 
   const switchMode = (next: "SOCIAL" | "BUSINESS") => {
-    if (next === viewMode) return;
+    if (next === viewMode || businessOnly) return;
     // Formuläret för det andra läget byts ut — varna i stället för att tyst
     // kasta osparade ändringar (hände tidigare).
     if (profileDirty.current && !window.confirm(t("dashboard.profile.switchConfirm"))) return;
@@ -161,7 +168,7 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
   };
 
   const handleActivate = () => {
-    if (viewMode === activeMode) return;
+    if (viewMode === activeMode || businessOnly) return;
     const previous = activeMode;
     startTransition(async () => {
       setActiveMode(viewMode);
@@ -292,10 +299,20 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <div role="radiogroup" aria-label={t("dashboard.mode.editing")} className="flex flex-1 rounded-[14px] border border-white/10 bg-nordic-primary/70 p-1 sm:flex-none">
-            {modeButton("SOCIAL", LayoutGrid, t("dashboard.mode.social"))}
-            {modeButton("BUSINESS", Briefcase, t("dashboard.mode.business"))}
-          </div>
+          {businessOnly ? (
+            <div
+              data-testid="org-business-only-mode"
+              className="flex h-[54px] flex-1 items-center gap-2 rounded-[14px] border border-nordic-accent/30 bg-nordic-accent/10 px-4 text-sm font-semibold text-nordic-secondary sm:flex-none"
+            >
+              <Briefcase size={16} />
+              {t("dashboard.mode.business")}
+            </div>
+          ) : (
+            <div role="radiogroup" aria-label={t("dashboard.mode.editing")} className="flex flex-1 rounded-[14px] border border-white/10 bg-nordic-primary/70 p-1 sm:flex-none">
+              {modeButton("SOCIAL", LayoutGrid, t("dashboard.mode.social"))}
+              {modeButton("BUSINESS", Briefcase, t("dashboard.mode.business"))}
+            </div>
+          )}
           <button
             type="button"
             onClick={() => setIsPreviewOpen(true)}
@@ -308,8 +325,13 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
         </div>
       </div>
 
-      {/* Live-status: vilket läge besökarna ser */}
-      {viewMode !== activeMode ? (
+      {/* Live-status: vilket läge besökarna ser. För org-admin som agerar för
+          en medlem: vilket läge som är live är personens eget val. */}
+      {businessOnly ? (
+        <p data-testid="org-business-only-note" className="px-1 text-[13px] text-nordic-highlight">
+          {t("dashboard.mode.orgBusinessOnly", { org: org?.orgName ?? "" })}
+        </p>
+      ) : viewMode !== activeMode ? (
         <div className="flex items-center gap-3 rounded-2xl border border-amber-400/25 bg-amber-950/25 p-3 pl-4 animate-in fade-in">
           <p className="min-w-0 flex-1 text-[13px] text-amber-100">
             {viewMode === "BUSINESS" ? t("dashboard.mode.notLiveBusiness") : t("dashboard.mode.notLiveSocial")}

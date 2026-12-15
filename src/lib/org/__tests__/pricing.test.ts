@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PREMIUM_6MO_PRICE_ORE } from "@/lib/constants";
 import {
+  clampSeats,
   orgMinSeats,
   orgPriceLadder,
   orgSeatDiscount,
@@ -88,5 +89,19 @@ describe("orgPriceLadder / orgTierChanges / orgMinSeats", () => {
   it("minst en plats, annars antalet medlemmar", () => {
     expect(orgMinSeats(0)).toBe(1);
     expect(orgMinSeats(7)).toBe(7);
+  });
+
+  it("gratisplatser dras av: max(1, used − comp)", () => {
+    expect(orgMinSeats(7, 3)).toBe(4);
+    expect(orgMinSeats(3, 3)).toBe(1);
+    expect(orgMinSeats(2, 10)).toBe(1);
+    expect(orgMinSeats(0, 5)).toBe(1);
+  });
+
+  it("clampSeats: heltal inom [min, max]", () => {
+    expect(clampSeats(0, 4)).toBe(4);
+    expect(clampSeats(12.7, 4)).toBe(12);
+    expect(clampSeats(Number.NaN, 2)).toBe(2);
+    expect(clampSeats(5000, 1)).toBe(1000);
   });
 });

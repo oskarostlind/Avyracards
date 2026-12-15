@@ -257,6 +257,7 @@ export const sv = {
       notLiveSocial: "Du redigerar Social. Besökare ser just nu din Business-profil.",
       liveSocial: "Social är din publika profil",
       liveBusiness: "Business är din publika profil",
+      orgBusinessOnly: "Du redigerar business-profilen för {org}. Social-delen och vilken profil som är live styr personen själv.",
     },
     tabs: {
       label: "Dashboard-sektioner",
@@ -2391,7 +2392,7 @@ export const sv = {
       upgradeTitle: "Uppgradera till premium",
       changeTitle: "Ändra antal platser",
       seatsLabel: "Antal platser",
-      seatsMin: "Minst {min} – en plats per medlem (bolagsprofilen räknas inte).",
+      seatsMin: "Minst {min} – en plats per medlem, minus gratisplatserna (bolagsprofilen räknas inte).",
       decrease: "Färre platser",
       increase: "Fler platser",
       upgrade: "Uppgradera",

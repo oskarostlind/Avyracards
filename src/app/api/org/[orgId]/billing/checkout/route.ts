@@ -38,6 +38,7 @@ export async function POST(req: Request, { params }: { params: { orgId: string }
       stripeSubscriptionId: true,
       subscriptionStatus: true,
       publicProfileUserId: true,
+      compSeats: true,
     },
   });
   if (!org) return NextResponse.json({ error: "notFound" }, { status: 404 });
@@ -47,7 +48,7 @@ export async function POST(req: Request, { params }: { params: { orgId: string }
 
   let seats: number;
   try {
-    seats = validateSeatCount(await readSeats(req), await countUsedSeats(org.id, org.publicProfileUserId));
+    seats = validateSeatCount(await readSeats(req), await countUsedSeats(org.id, org.publicProfileUserId), org.compSeats);
   } catch (error) {
     if (error instanceof SeatCountError) {
       return NextResponse.json({ error: "invalidSeats", min: error.min, max: error.max }, { status: 400 });

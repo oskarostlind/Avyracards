@@ -5,6 +5,7 @@ import { getActingProfile } from "@/lib/org/access";
 import { prisma } from "@/lib/prisma";
 import { sanitizeLinkCustomization } from "@/lib/feature-access";
 import { normalizeLinkUrl } from "@/utils/normalize-url";
+import { businessOnlyResponse, linkModeAllowed } from "@/lib/org/scope";
 
 export const runtime = "nodejs";
 
@@ -48,6 +49,8 @@ export async function PATCH(req: Request, { params }: Params) {
   if (!link || link.userId !== profileUserId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  // Org-admin som agerar för en medlem: bara business-länkar.
+  if (!linkModeAllowed(acting.businessOnly, link.mode)) return businessOnlyResponse();
 
   const updateData: Record<string, unknown> = {};
 
@@ -123,6 +126,8 @@ export async function DELETE(_req: Request, { params }: Params) {
   if (!link || link.userId !== profileUserId) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+  // Org-admin som agerar för en medlem: bara business-länkar.
+  if (!linkModeAllowed(acting.businessOnly, link.mode)) return businessOnlyResponse();
 
   await prisma.link.delete({ where: { id: params.id } });
 

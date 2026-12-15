@@ -64,6 +64,11 @@ interface ThemeEditorProps {
   userData: UserThemeData;
   /** Företagskonton: orgnamnet om BUSINESS-temat är låst för den här redigeringen. */
   businessLockedBy?: string | null;
+  /**
+   * Företagskonton: org-admin agerar för en medlem — bara BUSINESS-temat får
+   * ändras (Social är personens eget). Lägesväxlaren döljs.
+   */
+  businessOnly?: boolean;
 }
 
 type Tab = "templates" | "background" | "buttons" | "profile" | "limited";
@@ -360,11 +365,14 @@ interface ToastState {
   action?: { label: string; onClick: () => void };
 }
 
-export function ThemeEditor({ initialSettings, initialBusinessSettings, userData, businessLockedBy = null }: ThemeEditorProps) {
+export function ThemeEditor({ initialSettings, initialBusinessSettings, userData, businessLockedBy = null, businessOnly = false }: ThemeEditorProps) {
   const t = useT();
   const router = useRouter();
 
-  const [mode, setMode] = useState<ThemeMode>(userData.profileMode || "SOCIAL");
+  const [mode, setModeState] = useState<ThemeMode>(businessOnly ? "BUSINESS" : userData.profileMode || "SOCIAL");
+  const setMode = (next: ThemeMode) => {
+    if (!businessOnly) setModeState(next);
+  };
 
   const [socialSettings, setSocialSettings] = useState<CustomThemeSettings>(() => withDefaults(initialSettings));
   const [businessSettings, setBusinessSettings] = useState<CustomThemeSettings>(() => withDefaults(initialBusinessSettings));
@@ -859,7 +867,8 @@ export function ThemeEditor({ initialSettings, initialBusinessSettings, userData
             style={{ backgroundImage: "radial-gradient(#fff 1px, transparent 1px)", backgroundSize: "20px 20px" }}
           />
 
-          {isDesktop ? (
+          {/* businessOnly (org-admin för en medlem): bara Business, ingen växlare. */}
+          {businessOnly ? null : isDesktop ? (
             <div className="absolute inset-x-0 top-1.5 z-20 flex justify-center">{modeControl}</div>
           ) : (
             <div className="absolute left-2 top-2 z-20">{modeControlVertical}</div>

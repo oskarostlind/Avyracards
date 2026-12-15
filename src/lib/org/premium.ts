@@ -66,6 +66,41 @@ export async function revokeOrgPremiumForUser(userId: string, tx: Prisma.Transac
 }
 
 /**
+ * Räknar om org-premium för EN användare. Ska köras efter varje ställe där
+ * privat premium (Stripe, Apple IAP, gåva) återkallas: syncOrgPremium hoppar
+ * över medlemmar som redan har premium från annat håll, så när den privata
+ * premien sedan upphör skulle medlemmen annars stå utan premium trots att
+ * orgen betalar. Ger ORGANIZATION-premium om användaren är medlem i en org som
+ * ger premium; rör aldrig någon som redan har premium. Returnerar true om
+ * premium gavs.
+ */
+export async function resyncMemberPremium(userId: string, db: Prisma.TransactionClient = prisma): Promise<boolean> {
+  const user = await db.user.findUnique({
+    where: { id: userId },
+    select: {
+      isPremium: true,
+      organizationId: true,
+      organization: { select: { subscriptionStatus: true, currentPeriodEnd: true, compSeats: true } },
+    },
+  });
+  if (!user || user.isPremium || !user.organizationId || !user.organization) return false;
+  if (!orgGrantsPremium(user.organization)) return false;
+
+  // Villkoren upprepas i where: en samtidig ändring (nytt köp, lämnat orgen)
+  // vinner över omräkningen.
+  const { count } = await db.user.updateMany({
+    where: { id: userId, isPremium: false, organizationId: user.organizationId },
+    data: {
+      isPremium: true,
+      premiumSource: PremiumSource.ORGANIZATION,
+      premiumGivenAt: new Date(),
+      premiumExpiresAt: null,
+    },
+  });
+  return count > 0;
+}
+
+/**
  * Är orgen premium (aktiv prenumeration eller gratisplatser)? Premium låser
  * upp varumärkesfunktionerna: lockedFields, brand-tema som sprids till
  * medlemmarna och premiummallar (beslut 3). Gratisorg får obegränsat antal

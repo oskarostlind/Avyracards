@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Prisma, auth och cookies mockas med en liten minnesdatabas.
  */
 
-type UserRow = { id: string; organizationId: string | null };
+type UserRow = { id: string; organizationId: string | null; isManaged?: boolean };
 type OrgRow = {
   id: string;
   name: string;
@@ -32,7 +32,7 @@ vi.mock("@/lib/prisma", () => ({
         const org = o
           ? { subscriptionStatus: null, currentPeriodEnd: null, compSeats: 0, ...o }
           : null;
-        return { id: u.id, organizationId: u.organizationId, organization: org };
+        return { id: u.id, organizationId: u.organizationId, isManaged: u.isManaged ?? false, organization: org };
       }),
     },
     organizationRole: {
@@ -79,7 +79,7 @@ beforeEach(() => {
   db.users = [
     { id: "owner", organizationId: null }, // ägare, inte själv medlem
     { id: "member", organizationId: "org-a" },
-    { id: "managed", organizationId: "org-a" },
+    { id: "managed", organizationId: "org-a", isManaged: true },
     { id: "admin-member", organizationId: "org-a" }, // admin OCH medlem
     { id: "outsider", organizationId: "org-b" },
     { id: "loner", organizationId: null },
@@ -201,6 +201,20 @@ describe("resolveActingProfile", () => {
   it("plattformsadmin får redigera vem som helst", async () => {
     const acting = await resolveActingProfile({ id: "platform", role: "ADMIN" }, "outsider");
     expect(acting).toMatchObject({ profileUserId: "outsider", onBehalf: true, organization: { id: "org-b", name: "Annat AB" } });
+  });
+
+  it("businessOnly: org-admin för en medlem med eget konto får bara business-delen", async () => {
+    expect((await resolveActingProfile({ id: "owner" }, "member")).businessOnly).toBe(true);
+    expect((await resolveActingProfile({ id: "owner" }, "admin-member")).businessOnly).toBe(true);
+  });
+
+  it("businessOnly: falskt för hanterad profil, plattformsadmin och egen profil", async () => {
+    expect((await resolveActingProfile({ id: "owner" }, "managed")).businessOnly).toBe(false);
+    expect((await resolveActingProfile({ id: "platform", role: "ADMIN" }, "member")).businessOnly).toBe(false);
+    expect((await resolveActingProfile({ id: "member" }, null)).businessOnly).toBe(false);
+    expect((await resolveActingProfile({ id: "member" }, "member")).businessOnly).toBe(false);
+    // Ogiltig cookie → egen profil → inte begränsad.
+    expect((await resolveActingProfile({ id: "member" }, "outsider")).businessOnly).toBe(false);
   });
 
   it("rättigheten kontrolleras vid varje läsning (borttagen roll → tillbaka till sig själv)", async () => {

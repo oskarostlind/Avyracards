@@ -38,7 +38,8 @@ vi.mock("@/lib/notifications", () => ({ sendSystemNotification: vi.fn(async () =
 vi.mock("@/lib/admin-alerts", () => ({ notifyAdmins: vi.fn(async () => undefined) }));
 vi.mock("@/lib/user-locale", () => ({ localeForUser: () => "sv" }));
 const syncOrgPremium = vi.hoisted(() => vi.fn(async () => ({ granted: 1, revoked: 0 })));
-vi.mock("@/lib/org/premium", () => ({ syncOrgPremium }));
+const resyncMemberPremium = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("@/lib/org/premium", () => ({ syncOrgPremium, resyncMemberPremium }));
 vi.mock("@/lib/org/seats", () => ({ countUsedSeats: vi.fn(async () => 0) }));
 
 import { POST } from "@/app/api/webhooks/stripe/route";
@@ -121,7 +122,7 @@ describe("befintliga grenar är oförändrade", () => {
         metadata: { type: "premium_subscription", userId: "user-1" },
       }),
     ).toBe(200);
-    expect(prismaMock.user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { isPremium: true, stripeCustomerId: "cus_user" } });
+    expect(prismaMock.user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { isPremium: true, premiumSource: "PAID", stripeCustomerId: "cus_user" } });
     expect(prismaMock.organization.update).not.toHaveBeenCalled();
   });
 
@@ -130,6 +131,18 @@ describe("befintliga grenar är oförändrade", () => {
     expect(prismaMock.user.findFirst).toHaveBeenCalledWith({ where: { stripeCustomerId: "cus_user" } });
     expect(prismaMock.user.update).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { isPremium: false } });
     expect(prismaMock.organization.update).not.toHaveBeenCalled();
+  });
+
+  it("privat customer.subscription.deleted räknar om org-premium efter återkallelsen", async () => {
+    await deliver("customer.subscription.deleted", { id: "sub_user", customer: "cus_user", status: "canceled", metadata: {}, items: { data: [] } });
+    expect(resyncMemberPremium).toHaveBeenCalledWith("user-1");
+    const revokeOrder = prismaMock.user.update.mock.invocationCallOrder[0];
+    expect(resyncMemberPremium.mock.invocationCallOrder[0]).toBeGreaterThan(revokeOrder);
+  });
+
+  it("org-händelser räknar inte om enskilda medlemmar", async () => {
+    await deliver("customer.subscription.deleted", orgSub({ status: "canceled" }));
+    expect(resyncMemberPremium).not.toHaveBeenCalled();
   });
 
   it("kortorder fulfillas, med organizationId när ordern gjordes för ett företag", async () => {

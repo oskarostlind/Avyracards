@@ -259,6 +259,7 @@ export const en: Messages = {
       notLiveSocial: "You're editing Social. Visitors currently see your Business profile.",
       liveSocial: "Social is your public profile",
       liveBusiness: "Business is your public profile",
+      orgBusinessOnly: "You're editing the business profile for {org}. The Social part and which profile is live are up to the person.",
     },
     tabs: {
       label: "Dashboard sections",
@@ -2381,7 +2382,7 @@ export const en: Messages = {
       upgradeTitle: "Upgrade to premium",
       changeTitle: "Change number of seats",
       seatsLabel: "Number of seats",
-      seatsMin: "At least {min} – one seat per member (the company profile doesn't count).",
+      seatsMin: "At least {min} – one seat per member, minus complimentary seats (the company profile doesn't count).",
       decrease: "Fewer seats",
       increase: "More seats",
       upgrade: "Upgrade",

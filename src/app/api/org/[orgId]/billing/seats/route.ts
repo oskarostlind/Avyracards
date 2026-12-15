@@ -21,7 +21,7 @@ export async function POST(req: Request, { params }: { params: { orgId: string }
 
   const org = await prisma.organization.findUnique({
     where: { id: params.orgId },
-    select: { stripeSubscriptionId: true, subscriptionStatus: true, publicProfileUserId: true },
+    select: { stripeSubscriptionId: true, subscriptionStatus: true, publicProfileUserId: true, compSeats: true },
   });
   if (!org) return NextResponse.json({ error: "notFound" }, { status: 404 });
   if (!hasLiveOrgSubscription(org)) return NextResponse.json({ error: "noSubscription" }, { status: 409 });
@@ -29,7 +29,7 @@ export async function POST(req: Request, { params }: { params: { orgId: string }
   const requested = await readSeats(req);
   let seats: number;
   try {
-    seats = validateSeatCount(requested, await countUsedSeats(params.orgId, org.publicProfileUserId));
+    seats = validateSeatCount(requested, await countUsedSeats(params.orgId, org.publicProfileUserId), org.compSeats);
   } catch (error) {
     if (error instanceof SeatCountError) {
       return NextResponse.json({ error: "invalidSeats", min: error.min, max: error.max }, { status: 400 });

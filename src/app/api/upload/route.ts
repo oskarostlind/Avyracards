@@ -25,6 +25,10 @@ function getImageContentType(request: Request) {
 
 export async function POST(request: Request) {
   // Profilbilder hör till profilen som redigeras (kan vara en org-medlems).
+  // Uppladdningen ändrar ingen profil: bilden kopplas först när URL:en sparas
+  // via /api/profile eller /api/themes/save, och där stoppas en org-admin från
+  // medlemmens Social-del (businessOnly, src/lib/org/scope.ts). put() lägger
+  // på ett slumpsuffix, så en uppladdning kan inte skriva över befintliga bilder.
   const acting = await getActingProfile();
 
   if (!acting) {
@@ -47,6 +51,8 @@ export async function POST(request: Request) {
     const blob = await put(path, request.body, {
       access: "public",
       contentType,
+      // Uttryckligt (var redan standard): en uppladdning skriver aldrig över en befintlig bild.
+      addRandomSuffix: true,
     });
 
     return NextResponse.json(blob);

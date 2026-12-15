@@ -57,7 +57,17 @@ export function orgTierChanges(fromSeats: number, toSeats: number): boolean {
   return orgSeatDiscount(fromSeats) !== orgSeatDiscount(toSeats);
 }
 
-/** Minsta antal platser man kan köpa: alla nuvarande medlemmar, minst en. */
-export function orgMinSeats(usedSeats: number): number {
-  return Math.max(1, normalizeSeats(usedSeats));
+/**
+ * Minsta antal BETALDA platser man kan köpa: de medlemmar som inte ryms på
+ * gratisplatserna (compSeats), minst en. Kapaciteten är seats + compSeats, så
+ * att kräva usedSeats betalda platser skulle tvinga orgen att betala för
+ * medlemmar som redan har en gratisplats.
+ */
+export function orgMinSeats(usedSeats: number, compSeats = 0): number {
+  return Math.max(1, normalizeSeats(usedSeats) - normalizeSeats(compSeats));
+}
+
+/** Klampar ett inmatat platsantal till [min, ORG_MAX_SEATS] (heltal). */
+export function clampSeats(n: number, min: number): number {
+  return Math.min(ORG_MAX_SEATS, Math.max(min, Number.isFinite(n) ? Math.floor(n) : min));
 }

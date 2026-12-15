@@ -4,6 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getActingProfile } from "@/lib/org/access";
 import { stripLockedFields } from "@/lib/org/fields";
+import { businessOnlyResponse, nonBusinessFields } from "@/lib/org/scope";
 import { updateProfileWithRevision } from "@/lib/org/revision";
 import { sanitizeThemeSettings } from "@/lib/feature-access";
 
@@ -38,6 +39,12 @@ export async function PATCH(request: Request) {
       { error: "Ogiltiga inställningar" },
       { status: 400 }
     );
+  }
+
+  // Org-admin som agerar för en medlem: bara businessThemeSettings är orgens.
+  if (acting.businessOnly) {
+    const forbidden = nonBusinessFields(parsed.data);
+    if (forbidden.length > 0) return businessOnlyResponse(forbidden);
   }
 
   // Teman måste gå genom samma tvätt som /api/themes/save — annars kunde en

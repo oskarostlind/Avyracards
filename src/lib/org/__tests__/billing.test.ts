@@ -111,6 +111,19 @@ describe("rena funktioner", () => {
     expect(() => validateSeatCount(100_000, 0)).toThrow(SeatCountError);
   });
 
+  it("validateSeatCount: gratisplatser sänker minimum till max(1, used − comp)", () => {
+    expect(validateSeatCount(2, 5, 3)).toBe(2);
+    expect(() => validateSeatCount(1, 5, 3)).toThrow(SeatCountError);
+    expect(validateSeatCount(1, 4, 10)).toBe(1);
+    try {
+      validateSeatCount(1, 6, 2);
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(SeatCountError);
+      expect((error as SeatCountError).min).toBe(4);
+    }
+  });
+
   it("hasLiveOrgSubscription", () => {
     expect(hasLiveOrgSubscription({ stripeSubscriptionId: "sub", subscriptionStatus: "past_due" })).toBe(true);
     expect(hasLiveOrgSubscription({ stripeSubscriptionId: "sub", subscriptionStatus: "canceled" })).toBe(false);

@@ -5,6 +5,7 @@ import { ProfileMode } from "@prisma/client"; // VIKTIGT: Importerar Enumen
 import { getT } from "@/i18n/server";
 import { sanitizeLinkCustomization } from "@/lib/feature-access";
 import { normalizeLinkUrl } from "@/utils/normalize-url";
+import { businessOnlyResponse, linkModeAllowed } from "@/lib/org/scope";
 
 export const runtime = "nodejs";
 
@@ -29,6 +30,9 @@ export async function GET(req: Request) {
   // Översätt sträng till Prisma Enum. Fallback till SOCIAL.
   const mode: ProfileMode =
     modeParam === "BUSINESS" ? ProfileMode.BUSINESS : ProfileMode.SOCIAL;
+
+  // Org-admin som agerar för en medlem ser bara business-länkarna.
+  if (!linkModeAllowed(acting.businessOnly, mode)) return businessOnlyResponse();
 
   const links = await prisma.link.findMany({
     where: {
@@ -83,6 +87,9 @@ export async function POST(req: Request) {
   // Översätt inkommande mode till Prisma Enum
   const mode: ProfileMode =
     body.mode === "BUSINESS" ? ProfileMode.BUSINESS : ProfileMode.SOCIAL;
+
+  // Org-admin som agerar för en medlem får bara skapa business-länkar.
+  if (!linkModeAllowed(acting.businessOnly, mode)) return businessOnlyResponse();
 
   const label = typeof rawLabel === "string" ? rawLabel.trim() : "";
 

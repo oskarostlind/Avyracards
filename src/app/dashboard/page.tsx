@@ -78,6 +78,7 @@ export default async function DashboardPage() {
             org={{
               onBehalf: acting.onBehalf,
               lockedFields: acting.lockedFields,
+              businessOnly: acting.businessOnly,
               orgName: acting.organization?.name ?? null,
             }}
           />
