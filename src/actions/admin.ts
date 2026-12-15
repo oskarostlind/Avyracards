@@ -70,6 +70,12 @@ export async function getAdminUsers({
         premiumSource: true,
         role: true,
         createdAt: true,
+        signupReferrer: true,
+        signupLandingPath: true,
+        signupUtmSource: true,
+        signupUtmMedium: true,
+        signupUtmCampaign: true,
+        signupPlatform: true,
         _count: {
           select: {
             links: true,

@@ -21,6 +21,8 @@ export type AdminAlert =
       username?: string | null;
       /** Hur kontot skapades. */
       via: "email" | "apple";
+      /** Var personen kom ifrån, se describeSignupSource(). */
+      source?: string | null;
     }
   | {
       type: "new_order";
@@ -71,7 +73,7 @@ export function renderAdminAlert(alert: AdminAlert): RenderedAdminAlert {
         title: "🎉 Ny användare",
         body: `${who(alert.email, alert.username)} registrerade sig${
           alert.via === "apple" ? " med Apple" : ""
-        }.`,
+        }.${alert.source ? ` Källa: ${alert.source}` : ""}`,
         url: "/admin/users",
       };
     case "new_order": {

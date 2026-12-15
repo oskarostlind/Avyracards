@@ -1692,7 +1692,7 @@ export const en: Messages = {
       s5BodyAfter: "to exercise your rights.",
       s6Title: "6. Cookies",
       s6Body:
-        "We use cookies to improve the user experience, measure traffic and handle sign-ins. You can choose to block cookies in your browser, but some features may then stop working.",
+        "We use cookies to improve the user experience, measure traffic and handle sign-ins. You can choose to block cookies in your browser, but some features may then stop working. When you visit the site, a session cookie (deleted when you close your browser) stores where you came from: the referring website, any campaign tags (utm) and the first page you visited. The cookie contains no identifier. If you create an account, this information is saved on the account so we can see which channels bring new users; it is not shared with anyone else.",
       s7Title: "7. Changes to the policy",
       s7Body:
         "We may update this policy when needed. The latest version is always available on this page.",
