@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getActingProfile } from "@/lib/org/access";
 import { stripLockedFields } from "@/lib/org/fields";
-import { recordOnBehalfRevision } from "@/lib/org/revision";
+import { updateProfileWithRevision } from "@/lib/org/revision";
 import { sanitizeThemeSettings } from "@/lib/feature-access";
 
 export const runtime = "nodejs";
@@ -63,9 +63,8 @@ export async function PATCH(request: Request) {
     }
   }
 
-  await recordOnBehalfRevision(acting);
-
-  const user = await prisma.user.update({
+  // onBehalf: revision + ändring i samma transaktion.
+  const user = await updateProfileWithRevision(acting, (db) => db.user.update({
     where: { id: acting.profileUserId },
     data,
     // Skicka aldrig tillbaka hela user-raden (passwordHash, tokens m.m.).
@@ -79,7 +78,7 @@ export async function PATCH(request: Request) {
       avatarUrl: true,
       backgroundUrl: true,
     },
-  });
+  }));
 
   return NextResponse.json({ user });
 }

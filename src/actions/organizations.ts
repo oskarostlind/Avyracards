@@ -9,8 +9,8 @@ import { prisma } from "@/lib/prisma";
 import { normalizeLockedFields } from "@/lib/org/fields";
 import { NoFreeSeatsError } from "@/lib/org/seats";
 import { syncOrgPremium } from "@/lib/org/premium";
-import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand, removeMember } from "@/lib/org/members";
-import { wouldRemoveLastOwner } from "@/lib/org/offboarding";
+import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand } from "@/lib/org/members";
+import { OffboardingError, offboardMember, wouldRemoveLastOwner } from "@/lib/org/offboarding";
 import { InvalidUsernameError, UsernameTakenError, createManagedProfile } from "@/lib/org/managed";
 import { slugifyOrgName, uniqueOrgSlug } from "@/lib/org/create";
 import { normalizeOrgNumber } from "@/lib/org/org-number";
@@ -252,10 +252,22 @@ export async function addMemberAction(orgId: string, formData: FormData) {
   back(orgId, outcome);
 }
 
+/**
+ * "Ta bort medlem": samma offboarding som org-dashboarden — eget konto
+ * kopplas loss (bolagsfält från orgen rensas), hanterad profil tas bort
+ * (spärras); orgens kort tillbaka till poolen och premium från orgen bort.
+ */
 export async function removeMemberAction(orgId: string, userId: string) {
-  await requireAdmin();
-  await removeMember(orgId, userId);
-  back(orgId, { notice: "memberRemoved" });
+  const session = await requireAdmin();
+  let outcome: Outcome;
+  try {
+    const { kind } = await offboardMember(orgId, userId, { id: session.user.id!, role: session.user.role });
+    outcome = { notice: kind === "removed" ? "managedRemoved" : "memberRemoved" };
+  } catch (error) {
+    if (error instanceof OffboardingError) outcome = { error: error.code };
+    else throw error;
+  }
+  back(orgId, outcome);
 }
 
 export async function createManagedProfileAction(orgId: string, formData: FormData) {

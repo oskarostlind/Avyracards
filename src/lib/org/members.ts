@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { effectiveBrandSource, memberBrandUpdate } from "@/lib/org/fields";
 import { assertFreeSeat } from "@/lib/org/seats";
-import { orgGrantsPremium, revokeOrgPremiumForUser, syncOrgPremium } from "@/lib/org/premium";
+import { orgGrantsPremium, syncOrgPremium } from "@/lib/org/premium";
 
 /**
  * Medlemskap: koppla/avkoppla befintliga konton och sprid orgens varumärke.
@@ -70,30 +70,24 @@ export async function addExistingMember(orgId: string, userId: string): Promise<
   if (user.organizationId === orgId) return;
   if (user.organizationId) throw new AlreadyInOtherOrgError();
 
-  if (org.publicProfileUserId !== userId) await assertFreeSeat(orgId);
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      ...(memberBrandUpdate(brandFor(org), user) as Prisma.UserUncheckedUpdateInput),
-      organizationId: orgId,
-    },
+  // Platskontroll och skrivning i samma transaktion med radlås på orgen, så
+  // att två samtidiga tillägg inte båda tar den sista platsen.
+  await prisma.$transaction(async (tx) => {
+    if (org.publicProfileUserId !== userId) await assertFreeSeat(tx, orgId);
+    const { count } = await tx.user.updateMany({
+      where: { id: userId, organizationId: null },
+      data: {
+        ...(memberBrandUpdate(brandFor(org), user) as Prisma.UserUncheckedUpdateManyInput),
+        organizationId: orgId,
+      },
+    });
+    // Hann gå med i en annan org (eller den här) under tiden.
+    if (count === 0) {
+      const now = await tx.user.findUnique({ where: { id: userId }, select: { organizationId: true } });
+      if (now?.organizationId !== orgId) throw new AlreadyInOtherOrgError();
+    }
   });
   await syncOrgPremium(orgId);
-}
-
-/** Tar bort ett konto ur orgen. Profilen och dess data finns kvar. */
-export async function removeMember(orgId: string, userId: string): Promise<void> {
-  const { count } = await prisma.user.updateMany({
-    where: { id: userId, organizationId: orgId },
-    data: { organizationId: null },
-  });
-  if (count === 0) return;
-  await revokeOrgPremiumForUser(userId);
-  await prisma.organization.updateMany({
-    where: { id: orgId, publicProfileUserId: userId },
-    data: { publicProfileUserId: null },
-  });
 }
 
 /**

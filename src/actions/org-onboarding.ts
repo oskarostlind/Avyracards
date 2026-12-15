@@ -16,6 +16,7 @@ import { AlreadyInOtherOrgError, propagateOrgBrand } from "@/lib/org/members";
 import { NoFreeSeatsError } from "@/lib/org/seats";
 import { parseInviteEmails } from "@/lib/org/invite-token";
 import {
+  InviteEmailMismatchError,
   InviteEmailTakenError,
   InviteInvalidError,
   InvitePasswordError,
@@ -212,6 +213,7 @@ export async function inviteColleaguesAction(input: {
 function inviteError(error: unknown): string | null {
   if (error instanceof InviteInvalidError) return error.state === "expired" ? "inviteExpired" : "inviteInvalid";
   if (error instanceof AlreadyInOtherOrgError) return "otherOrg";
+  if (error instanceof InviteEmailMismatchError) return "wrongAccount";
   if (error instanceof NoFreeSeatsError) return "noSeats";
   if (error instanceof InviteEmailTakenError) return "emailTaken";
   if (error instanceof InviteUsernameError) return error.reason === "taken" ? "usernameTaken" : "invalidUsername";

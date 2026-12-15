@@ -5,7 +5,7 @@ import { Building2 } from "lucide-react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getT } from "@/i18n/server";
-import { findInviteByToken } from "@/lib/org/invites";
+import { findInviteByToken, inviteEmailMatches } from "@/lib/org/invites";
 import { JoinClient } from "@/components/org/join-client";
 
 export const runtime = "nodejs";
@@ -49,16 +49,21 @@ export default async function JoinPage({ searchParams }: { searchParams: { token
   const takeover = !!invite.profileUserId;
   if (takeover && invite.emailHasAccount) return errorView("takeoverTaken");
 
-  let mode: "accept" | "register" | "login" | "takeover" | "alreadyMember";
+  let mode: "accept" | "register" | "login" | "takeover" | "alreadyMember" | "wrongAccount";
+  let currentEmail: string | null = session?.user?.email ?? null;
   if (takeover) {
     mode = "takeover";
   } else if (session?.user?.id) {
     const me = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { organizationId: true, organization: { select: { name: true } } },
+      select: { email: true, organizationId: true, organization: { select: { name: true } } },
     });
+    currentEmail = me?.email ?? currentEmail;
     if (me?.organizationId === invite.organization.id) mode = "alreadyMember";
     else if (me?.organization) return errorView("otherOrg", t("org.join.otherOrgBody", { org: me.organization.name }));
+    // Vanlig inbjudan gäller bara kontot med inbjudans mejl (servern kräver
+    // det också i acceptInviteForUser): be personen byta konto.
+    else if (!inviteEmailMatches(invite.email, me?.email)) mode = "wrongAccount";
     else mode = "accept";
   } else {
     mode = invite.emailHasAccount ? "login" : "register";
@@ -81,7 +86,7 @@ export default async function JoinPage({ searchParams }: { searchParams: { token
         token={token}
         mode={mode}
         email={invite.email}
-        sessionEmail={session?.user?.email ?? null}
+        sessionEmail={currentEmail}
         orgName={orgName}
       />
     </>,

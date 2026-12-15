@@ -17,10 +17,15 @@ import { moveCardsToSuccessor, returnOrgCardsForUser } from "@/lib/org/cards";
  *   direktlänk till efterträdaren, annars spärras profilen) eller "Ta bort
  *   profil" (spärras med orsak, kopplas loss, kort tillbaka).
  * - Ägaren kan inte tas bort; sista OWNER kan inte degraderas.
+ * - En ADMIN kan bara tas bort/kopplas loss av en OWNER (eller plattformsadmin).
+ *
+ * Alla skrivningar för en väg ut sker i en enda transaktion (allt eller inget).
  */
 
 export class OffboardingError extends Error {
-  constructor(public code: "notMember" | "cannotRemoveOwner" | "notManaged" | "isManaged" | "invalidSuccessor") {
+  constructor(
+    public code: "notMember" | "cannotRemoveOwner" | "cannotRemoveAdmin" | "notManaged" | "isManaged" | "invalidSuccessor",
+  ) {
     super(code);
     this.name = "OffboardingError";
   }
@@ -60,15 +65,39 @@ export function wouldRemoveLastOwner(ownerCount: number, currentRole: OrgRole | 
   return currentRole === OrgRole.OWNER && nextRole !== OrgRole.OWNER && ownerCount <= 1;
 }
 
-/** Kan medlemmen tas bort ur orgen? Ägare aldrig (rollen måste flyttas först). */
-export function canOffboard(role: OrgRole | null | undefined): boolean {
-  return role !== OrgRole.OWNER;
+/** Den som tar bort: plattformsadmin (User.role ADMIN) eller org-roll. */
+export type OffboardingActor = { id: string; role?: string | null };
+
+export type OffboardingRights = {
+  isPlatformAdmin: boolean;
+  /** Aktörens roll i orgen (null = ingen). */
+  actorOrgRole: OrgRole | null | undefined;
+};
+
+/**
+ * Kan medlemmen (med `role` i orgen) tas bort/kopplas loss av aktören?
+ * Ägare aldrig (rollen måste flyttas först). En ADMIN bara av en OWNER eller
+ * plattformsadmin — en admin kan inte peta en annan admin.
+ */
+export function offboardDenial(
+  role: OrgRole | null | undefined,
+  rights: OffboardingRights,
+): "cannotRemoveOwner" | "cannotRemoveAdmin" | null {
+  if (role === OrgRole.OWNER) return "cannotRemoveOwner";
+  if (role === OrgRole.ADMIN && !rights.isPlatformAdmin && rights.actorOrgRole !== OrgRole.OWNER) {
+    return "cannotRemoveAdmin";
+  }
+  return null;
+}
+
+export function canOffboard(role: OrgRole | null | undefined, rights: OffboardingRights): boolean {
+  return offboardDenial(role, rights) === null;
 }
 
 // --- Databas ----------------------------------------------------------------------
 
-async function loadOrgAndMember(orgId: string, userId: string) {
-  const [org, member, role] = await Promise.all([
+async function loadOrgAndMember(orgId: string, userId: string, actor: OffboardingActor) {
+  const [org, member, role, actorRole] = await Promise.all([
     prisma.organization.findUnique({
       where: { id: orgId },
       select: { id: true, name: true, logoUrl: true, description: true, website: true, brandTheme: true },
@@ -81,30 +110,50 @@ async function loadOrgAndMember(orgId: string, userId: string) {
       where: { organizationId_userId: { organizationId: orgId, userId } },
       select: { role: true },
     }),
+    prisma.organizationRole.findUnique({
+      where: { organizationId_userId: { organizationId: orgId, userId: actor.id } },
+      select: { role: true },
+    }),
   ]);
   if (!org || !member) throw new OffboardingError("notMember");
-  if (!canOffboard(role?.role)) throw new OffboardingError("cannotRemoveOwner");
+  const denial = offboardDenial(role?.role, {
+    isPlatformAdmin: actor.role === "ADMIN",
+    actorOrgRole: actorRole?.role ?? null,
+  });
+  if (denial) throw new OffboardingError(denial);
   return { org, member };
 }
 
-/** Gemensamt för alla vägar ut: loss-koppla, roller bort, kort tillbaka, premium bort. */
-async function detach(orgId: string, userId: string, extra: Prisma.UserUncheckedUpdateInput): Promise<{ cardsReturned: number }> {
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: userId }, data: { ...extra, organizationId: null } }),
-    prisma.organizationRole.deleteMany({ where: { organizationId: orgId, userId } }),
-    prisma.organization.updateMany({ where: { id: orgId, publicProfileUserId: userId }, data: { publicProfileUserId: null } }),
-  ]);
-  const cardsReturned = await returnOrgCardsForUser(orgId, userId);
-  await revokeOrgPremiumForUser(userId);
+/**
+ * Gemensamt för alla vägar ut: loss-koppla, roller bort, kort tillbaka,
+ * premium bort — i anroparens transaktion, så att ett fel halvvägs inte
+ * lämnar en loss-kopplad profil med orgens kort eller premium.
+ */
+async function detach(
+  tx: Prisma.TransactionClient,
+  orgId: string,
+  userId: string,
+  extra: Prisma.UserUncheckedUpdateInput,
+): Promise<{ cardsReturned: number }> {
+  // organizationId i where: medlemmen kan ha hunnit lämna orgen under tiden.
+  const { count } = await tx.user.updateMany({
+    where: { id: userId, organizationId: orgId },
+    data: { ...(extra as Prisma.UserUncheckedUpdateManyInput), organizationId: null },
+  });
+  if (count === 0) throw new OffboardingError("notMember");
+  await tx.organizationRole.deleteMany({ where: { organizationId: orgId, userId } });
+  await tx.organization.updateMany({ where: { id: orgId, publicProfileUserId: userId }, data: { publicProfileUserId: null } });
+  const cardsReturned = await returnOrgCardsForUser(orgId, userId, tx);
+  await revokeOrgPremiumForUser(userId, tx);
   return { cardsReturned };
 }
 
 /** "Koppla loss" en medlem med eget konto. */
-export async function detachMember(orgId: string, userId: string): Promise<{ cardsReturned: number }> {
-  const { org, member } = await loadOrgAndMember(orgId, userId);
+export async function detachMember(orgId: string, userId: string, actor: OffboardingActor): Promise<{ cardsReturned: number }> {
+  const { org, member } = await loadOrgAndMember(orgId, userId, actor);
   if (member.isManaged) throw new OffboardingError("isManaged");
   const clear = orgCompanyFieldsToClear(org, member as Record<string, unknown>);
-  return detach(orgId, userId, clear as Prisma.UserUncheckedUpdateInput);
+  return prisma.$transaction((tx) => detach(tx, orgId, userId, clear as Prisma.UserUncheckedUpdateInput));
 }
 
 function publicProfileUrl(username: string): string {
@@ -123,8 +172,9 @@ export async function handOverManagedProfile(
   fromUserId: string,
   toUserId: string,
   opts: { redirect: boolean },
+  actor: OffboardingActor,
 ): Promise<{ cardsMoved: number }> {
-  const { member: from } = await loadOrgAndMember(orgId, fromUserId);
+  const { member: from } = await loadOrgAndMember(orgId, fromUserId, actor);
   if (!from.isManaged) throw new OffboardingError("notManaged");
   if (toUserId === fromUserId) throw new OffboardingError("invalidSuccessor");
   const to = await prisma.user.findFirst({
@@ -133,41 +183,73 @@ export async function handOverManagedProfile(
   });
   if (!to) throw new OffboardingError("invalidSuccessor");
 
-  const cardsMoved = await moveCardsToSuccessor(fromUserId, to.id);
+  // Kortflytt, direktlänk och loss-koppling: allt eller inget.
+  return prisma.$transaction(async (tx) => {
+    const cardsMoved = await moveCardsToSuccessor(fromUserId, to.id, tx);
 
-  if (opts.redirect) {
-    const link = await prisma.link.create({
-      data: {
-        userId: fromUserId,
-        title: to.name || `@${to.username}`,
-        url: publicProfileUrl(to.username),
-        mode: ProfileMode.BUSINESS,
-        order: -1,
-      },
-      select: { id: true },
-    });
-    await detach(orgId, fromUserId, {
-      profileMode: ProfileMode.BUSINESS,
-      redirectEnabled: true,
-      redirectLinkId: link.id,
-    });
-  } else {
-    await detach(orgId, fromUserId, {
-      isSuspended: true,
-      suspendedAt: new Date(),
-      suspendedReason: `Överlämnad till @${to.username}`,
-    });
-  }
-  return { cardsMoved };
+    if (opts.redirect) {
+      const link = await tx.link.create({
+        data: {
+          userId: fromUserId,
+          title: to.name || `@${to.username}`,
+          url: publicProfileUrl(to.username),
+          mode: ProfileMode.BUSINESS,
+          order: -1,
+        },
+        select: { id: true },
+      });
+      await detach(tx, orgId, fromUserId, {
+        profileMode: ProfileMode.BUSINESS,
+        redirectEnabled: true,
+        redirectLinkId: link.id,
+      });
+    } else {
+      await detach(tx, orgId, fromUserId, {
+        isSuspended: true,
+        suspendedAt: new Date(),
+        suspendedReason: `Överlämnad till @${to.username}`,
+      });
+    }
+    return { cardsMoved };
+  });
 }
 
 /** "Ta bort profil": hanterad profil spärras (ingen hård radering), kort tillbaka. */
-export async function suspendManagedProfile(orgId: string, userId: string, reason: string | null): Promise<{ cardsReturned: number }> {
-  const { member } = await loadOrgAndMember(orgId, userId);
+export async function suspendManagedProfile(
+  orgId: string,
+  userId: string,
+  reason: string | null,
+  actor: OffboardingActor,
+): Promise<{ cardsReturned: number }> {
+  const { member } = await loadOrgAndMember(orgId, userId, actor);
   if (!member.isManaged) throw new OffboardingError("notManaged");
-  return detach(orgId, userId, {
-    isSuspended: true,
-    suspendedAt: new Date(),
-    suspendedReason: (reason?.trim() || "Borttagen av organisationen").slice(0, 300),
+  return prisma.$transaction((tx) =>
+    detach(tx, orgId, userId, {
+      isSuspended: true,
+      suspendedAt: new Date(),
+      suspendedReason: (reason?.trim() || "Borttagen av organisationen").slice(0, 300),
+    }),
+  );
+}
+
+/**
+ * "Ta bort medlem" (plattformsadmin och org-dashboard): samma logik som
+ * offboardingen — eget konto kopplas loss, hanterad profil tas bort
+ * (spärras) — med kort tillbaka och premium bort.
+ */
+export async function offboardMember(
+  orgId: string,
+  userId: string,
+  actor: OffboardingActor,
+  reason: string | null = null,
+): Promise<{ kind: "detached" | "removed"; cardsReturned: number }> {
+  const member = await prisma.user.findFirst({
+    where: { id: userId, organizationId: orgId },
+    select: { isManaged: true },
   });
+  if (!member) throw new OffboardingError("notMember");
+  if (member.isManaged) {
+    return { kind: "removed", ...(await suspendManagedProfile(orgId, userId, reason, actor)) };
+  }
+  return { kind: "detached", ...(await detachMember(orgId, userId, actor)) };
 }

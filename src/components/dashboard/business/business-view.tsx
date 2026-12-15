@@ -1,6 +1,6 @@
 "use client";
 
-import type { User, Link } from "@prisma/client";
+import type { DashboardUser } from "@/lib/data-access";
 import { BusinessProfileForm } from "@/components/dashboard/business/business-profile-form";
 import { LinksWorkspace } from "@/components/dashboard/links-workspace";
 import { PublicProfileCard } from "@/components/dashboard/public-profile-card";
@@ -8,7 +8,7 @@ import type { LinkItem } from "@/components/links-list";
 import type { DashboardTab } from "@/components/dashboard/dashboard-shell";
 
 type BusinessViewProps = {
-  user: User & { links: Link[] };
+  user: DashboardUser;
   tab: DashboardTab;
   onDirtyChange: (dirty: boolean) => void;
   onPreview: () => void;

@@ -224,6 +224,7 @@ function MembersTab({ data, actorId, isPlatformAdmin, t }: { data: OrgDashboardD
                           name={m.name || m.username}
                           isManaged={m.isManaged}
                           isOwner={m.role === "OWNER"}
+                          adminProtected={m.role === "ADMIN" && !isOwner}
                           successors={data.members
                             .filter((o) => o.id !== m.id && !o.isPublicProfile)
                             .map((o) => ({ id: o.id, label: `${o.name || o.username} (@${o.username})` }))}

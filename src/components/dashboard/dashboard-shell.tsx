@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { User, Link as PrismaLink } from "@prisma/client";
+import type { DashboardUser } from "@/lib/data-access";
 import NextLink from "next/link";
 import { FounderBadge } from "@/components/collectibles/founder-badge";
 import { mapCollectibles } from "@/lib/profile-mapper";
@@ -38,7 +38,7 @@ export type DashboardTab = "links" | "profile" | "share";
 const TABS: DashboardTab[] = ["links", "profile", "share"];
 
 type DashboardShellProps = {
-  user: User & { links: PrismaLink[] } & {
+  user: DashboardUser & {
     hasSeenOnboarding: boolean;
     hasOrderedCard?: boolean;
     // Nytt Apple-konto med auto-genererat username (email-prefix/relay-alias)

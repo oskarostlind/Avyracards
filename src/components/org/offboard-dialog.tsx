@@ -21,6 +21,7 @@ export function OffboardDialog({
   name,
   isManaged,
   isOwner,
+  adminProtected = false,
   successors,
   detachAction,
   handOverAction,
@@ -29,6 +30,8 @@ export function OffboardDialog({
   name: string;
   isManaged: boolean;
   isOwner: boolean;
+  /** Målet är ADMIN och aktören inte OWNER/plattformsadmin (servern vägrar också). */
+  adminProtected?: boolean;
   successors: { id: string; label: string }[];
   detachAction: FormAction;
   handOverAction: FormAction;
@@ -90,6 +93,11 @@ export function OffboardDialog({
                 <div className={section}>
                   <h3 className="font-semibold">{t("org.dashboard.offboard.ownerTitle")}</h3>
                   <p className="text-sm text-nordic-highlight">{t("org.dashboard.offboard.ownerBody")}</p>
+                </div>
+              ) : adminProtected ? (
+                <div className={section}>
+                  <h3 className="font-semibold">{t("org.dashboard.offboard.adminTitle")}</h3>
+                  <p className="text-sm text-nordic-highlight">{t("org.dashboard.offboard.adminBody")}</p>
                 </div>
               ) : isManaged ? (
                 <>

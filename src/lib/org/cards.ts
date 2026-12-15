@@ -1,4 +1,4 @@
-import { CardStatus } from "@prisma/client";
+import { CardStatus, type Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
 import { generateClaimToken } from "@/lib/card-claim";
@@ -21,6 +21,12 @@ export type OrgCardRow = {
 };
 
 const ORG_CARD_LIMIT = 1000;
+
+/**
+ * Bara kort i omlopp får tas tillbaka/flyttas. DISABLED/LOST är spärrade av
+ * en anledning (t.ex. borttappat kort) och får aldrig återaktiveras härifrån.
+ */
+export const RETURNABLE_CARD_STATUSES = [CardStatus.CLAIMED, CardStatus.UNCLAIMED];
 
 export function orgCardWhere(orgId: string) {
   return { order: { organizationId: orgId } } as const;
@@ -79,29 +85,36 @@ export async function assignOrgCard(orgId: string, cardId: string, userId: strin
  */
 export async function revokeOrgCard(orgId: string, cardId: string): Promise<void> {
   const { count } = await prisma.card.updateMany({
-    where: { id: cardId, ...orgCardWhere(orgId) },
+    where: { id: cardId, ...orgCardWhere(orgId), status: { in: RETURNABLE_CARD_STATUSES } },
     data: { assignedUserId: null, status: CardStatus.UNCLAIMED, claimedAt: null, claimToken: generateClaimToken() },
   });
+  // Spärrat (DISABLED/LOST) eller okänt kort: rörs inte.
   if (count === 0) throw new OrgCardError("cardNotFound");
 }
 
-/** Alla orgens kort som personen har går tillbaka till poolen. Returnerar antal. */
-export async function returnOrgCardsForUser(orgId: string, userId: string): Promise<number> {
-  const cards = await prisma.card.findMany({
-    where: { ...orgCardWhere(orgId), assignedUserId: userId },
+/**
+ * Alla orgens kort i omlopp som personen har går tillbaka till poolen
+ * (spärrade kort rörs inte). Returnerar antal. Med `tx` körs det i
+ * anroparens transaktion (offboarding), annars i en egen.
+ */
+export async function returnOrgCardsForUser(
+  orgId: string,
+  userId: string,
+  tx?: Prisma.TransactionClient,
+): Promise<number> {
+  if (!tx) return prisma.$transaction((t) => returnOrgCardsForUser(orgId, userId, t));
+  const cards = await tx.card.findMany({
+    where: { ...orgCardWhere(orgId), assignedUserId: userId, status: { in: RETURNABLE_CARD_STATUSES } },
     select: { id: true },
     take: ORG_CARD_LIMIT,
   });
-  if (cards.length === 0) return 0;
-  // En ny claimToken per kort — därför en update per kort (i en transaktion).
-  await prisma.$transaction(
-    cards.map((card) =>
-      prisma.card.update({
-        where: { id: card.id },
-        data: { assignedUserId: null, status: CardStatus.UNCLAIMED, claimedAt: null, claimToken: generateClaimToken() },
-      }),
-    ),
-  );
+  // En ny claimToken per kort — därför en update per kort.
+  for (const card of cards) {
+    await tx.card.update({
+      where: { id: card.id },
+      data: { assignedUserId: null, status: CardStatus.UNCLAIMED, claimedAt: null, claimToken: generateClaimToken() },
+    });
+  }
   return cards.length;
 }
 
@@ -109,9 +122,13 @@ export async function returnOrgCardsForUser(orgId: string, userId: string): Prom
  * Flyttar en (hanterad) profils kort till efterträdaren. Gäller alla kort
  * profilen har: en hanterad profil är helt företagets.
  */
-export async function moveCardsToSuccessor(fromUserId: string, toUserId: string): Promise<number> {
-  const { count } = await prisma.card.updateMany({
-    where: { assignedUserId: fromUserId, status: { in: [CardStatus.CLAIMED, CardStatus.UNCLAIMED] } },
+export async function moveCardsToSuccessor(
+  fromUserId: string,
+  toUserId: string,
+  tx: Prisma.TransactionClient = prisma,
+): Promise<number> {
+  const { count } = await tx.card.updateMany({
+    where: { assignedUserId: fromUserId, status: { in: RETURNABLE_CARD_STATUSES } },
     data: { assignedUserId: toUserId, status: CardStatus.CLAIMED, claimedAt: new Date() },
   });
   return count;

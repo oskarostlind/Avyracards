@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Webhook-routningen (src/app/api/webhooks/stripe/route.ts) med mockade
@@ -61,6 +61,8 @@ async function deliver(type: string, object: unknown) {
 }
 
 beforeEach(() => {
+  // Riktig nyckel krävs för att org-grenen ska fråga Stripe (mockad här).
+  vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_unit");
   vi.clearAllMocks();
   prismaMock.organization.findUnique.mockImplementation(async ({ where }: any) => {
     if (where.id === "org-1") return { id: "org-1", stripeSubscriptionId: null };
@@ -68,6 +70,8 @@ beforeEach(() => {
     return null;
   });
 });
+
+afterEach(() => vi.unstubAllEnvs());
 
 describe("Stripe-webhooken routar org-händelser först", () => {
   it("checkout.session.completed org_seats uppdaterar orgen, inte någon användare och ingen order", async () => {
@@ -100,7 +104,10 @@ describe("Stripe-webhooken routar org-händelser först", () => {
   });
 
   it("customer.subscription.updated för en org ändrar platserna", async () => {
-    expect(await deliver("customer.subscription.updated", orgSub({ items: { data: [{ id: "si_1", quantity: 9, price: { product: "prod_1" } }] } }))).toBe(200);
+    const updated = orgSub({ items: { data: [{ id: "si_1", quantity: 9, price: { product: "prod_1" } }] } });
+    // Org-grenen hämtar prenumerationens aktuella läge från Stripe (fel ordning på händelser).
+    stripeMock.subscriptions.retrieve.mockResolvedValue(updated);
+    expect(await deliver("customer.subscription.updated", updated)).toBe(200);
     expect(prismaMock.organization.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ seats: 9 }) }));
   });
 });

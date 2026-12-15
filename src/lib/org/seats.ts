@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 import { orgGrantsPremium, type OrgPremiumSource } from "@/lib/org/premium";
 
@@ -47,9 +49,16 @@ export function seatRule(input: { premium: boolean; org: SeatSource; used: numbe
   return hasFreeSeats(input.org, input.used + (input.pending ?? 0), input.extra ?? 1);
 }
 
+/** Prisma-klient eller transaktion (tx) — platsräkningen ska kunna köras i båda. */
+type Db = Prisma.TransactionClient;
+
 /** Antal medlemmar som tar en plats. */
-export async function countUsedSeats(orgId: string, publicProfileUserId?: string | null): Promise<number> {
-  return prisma.user.count({
+export async function countUsedSeats(
+  orgId: string,
+  publicProfileUserId?: string | null,
+  db: Db = prisma,
+): Promise<number> {
+  return db.user.count({
     where: {
       organizationId: orgId,
       ...(publicProfileUserId ? { id: { not: publicProfileUserId } } : {}),
@@ -85,20 +94,32 @@ const SEAT_ORG_SELECT = {
 type SeatOrg = SeatSource & OrgPremiumSource & { publicProfileUserId: string | null };
 
 /**
- * Kastar NoFreeSeatsError om `extra` medlemmar inte ryms. Gratisorg har
- * obegränsat antal medlemmar (beslut 3).
+ * Radlås på orgen (SELECT … FOR UPDATE) för platskontroller. Kontroll och
+ * skrivning (ny medlem, ny inbjudan) måste ske i samma interaktiva
+ * transaktion efter låset — annars kan två samtidiga anrop båda se en ledig
+ * plats (check-then-act). Låset släpps när transaktionen avslutas.
  */
-export async function assertFreeSeat(orgId: string, extra = 1): Promise<void> {
-  const org: SeatOrg | null = await prisma.organization.findUnique({ where: { id: orgId }, select: SEAT_ORG_SELECT });
+export async function lockOrgForSeats(tx: Db, orgId: string): Promise<void> {
+  await tx.$queryRaw`SELECT "id" FROM "Organization" WHERE "id" = ${orgId} FOR UPDATE`;
+}
+
+/**
+ * Låser orgen och kastar NoFreeSeatsError om `extra` medlemmar inte ryms.
+ * Gratisorg har obegränsat antal medlemmar (beslut 3). Anropas inuti
+ * prisma.$transaction(async (tx) => …) före skrivningen som tar platsen.
+ */
+export async function assertFreeSeat(tx: Db, orgId: string, extra = 1): Promise<void> {
+  await lockOrgForSeats(tx, orgId);
+  const org: SeatOrg | null = await tx.organization.findUnique({ where: { id: orgId }, select: SEAT_ORG_SELECT });
   if (!org) throw new Error("Organisationen finns inte.");
   if (!orgGrantsPremium(org)) return;
-  const used = await countUsedSeats(orgId, org.publicProfileUserId);
+  const used = await countUsedSeats(orgId, org.publicProfileUserId, tx);
   if (!seatRule({ premium: true, org, used, extra })) throw new NoFreeSeatsError();
 }
 
 /** Väntande (ej accepterade, ej utgångna) inbjudningar som kommer att ta en plats. */
-export async function countPendingInviteSeats(orgId: string, now: Date = new Date()): Promise<number> {
-  return prisma.organizationInvite.count({
+export async function countPendingInviteSeats(orgId: string, now: Date = new Date(), db: Db = prisma): Promise<number> {
+  return db.organizationInvite.count({
     where: {
       organizationId: orgId,
       acceptedAt: null,
@@ -112,17 +133,18 @@ export async function countPendingInviteSeats(orgId: string, now: Date = new Dat
 /**
  * Får orgen bjuda in `extra` personer till? Premiumorg: medlemmar + väntande
  * inbjudningar + extra ≤ platser. `replacingPending` = väntande inbjudningar som
- * ersätts (skicka om), så att de inte räknas två gånger.
+ * ersätts (skicka om), så att de inte räknas två gånger. Låser orgen som
+ * assertFreeSeat — anropas i samma transaktion som inbjudningarna skrivs.
  */
-export async function assertCanInvite(orgId: string, extra: number, replacingPending = 0): Promise<void> {
+export async function assertCanInvite(tx: Db, orgId: string, extra: number, replacingPending = 0): Promise<void> {
   if (extra <= 0) return;
-  const org: SeatOrg | null = await prisma.organization.findUnique({ where: { id: orgId }, select: SEAT_ORG_SELECT });
+  await lockOrgForSeats(tx, orgId);
+  const org: SeatOrg | null = await tx.organization.findUnique({ where: { id: orgId }, select: SEAT_ORG_SELECT });
   if (!org) throw new Error("Organisationen finns inte.");
   if (!orgGrantsPremium(org)) return;
-  const [used, pending] = await Promise.all([
-    countUsedSeats(orgId, org.publicProfileUserId),
-    countPendingInviteSeats(orgId),
-  ]);
+  // Sekventiellt: en interaktiv transaktion kör en fråga i taget.
+  const used = await countUsedSeats(orgId, org.publicProfileUserId, tx);
+  const pending = await countPendingInviteSeats(orgId, new Date(), tx);
   if (!seatRule({ premium: true, org, used, pending: Math.max(0, pending - replacingPending), extra })) {
     throw new NoFreeSeatsError();
   }

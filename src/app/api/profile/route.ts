@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getActingProfile } from "@/lib/org/access";
 import { stripLockedFields } from "@/lib/org/fields";
-import { recordOnBehalfRevision } from "@/lib/org/revision";
+import { updateProfileWithRevision } from "@/lib/org/revision";
 import { syncGoogleWalletPass } from "@/lib/wallet/google";
 import { WALLET_PASS_FIELDS } from "@/lib/wallet/pass-content";
 import { getT } from "@/i18n/server";
@@ -144,9 +144,8 @@ async function updateProfile(req: Request) {
     acting.lockedFields,
   );
 
-  await recordOnBehalfRevision(acting);
-
-  const updated = await prisma.user.update({
+  // onBehalf: revision + ändring i samma transaktion.
+  const updated = await updateProfileWithRevision(acting, (db) => db.user.update({
     where: { id: acting.profileUserId },
     data: {
       // Basprofil
@@ -202,7 +201,7 @@ async function updateProfile(req: Request) {
       businessHeadline: true,
       jobTitle: true,
     },
-  });
+  }));
 
   // Wallet lifecycle: ett pass som redan ligger i användarens telefon är
   // serverägt och uppdateras inte av sig självt. Utan det här visade passet

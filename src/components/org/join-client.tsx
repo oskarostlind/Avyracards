@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 
 import { useT } from "@/i18n/client";
@@ -15,7 +15,7 @@ import { acceptInviteAction, registerViaInviteAction, takeOverProfileAction } fr
  * (samma signIn("credentials") som registreringen) och hamnar i medlemsguiden.
  */
 
-type Mode = "accept" | "register" | "login" | "takeover" | "alreadyMember";
+type Mode = "accept" | "register" | "login" | "takeover" | "alreadyMember" | "wrongAccount";
 
 const inputClass =
   "w-full rounded-xl border border-nordic-highlight/40 bg-nordic-primary px-4 py-3 text-nordic-secondary placeholder:text-nordic-highlight/60 focus:border-nordic-accent focus:outline-none focus:ring-2 focus:ring-nordic-accent/60";
@@ -140,12 +140,29 @@ export function JoinClient({
     );
   }
 
+  if (mode === "wrongAccount") {
+    // Inbjudan gäller ett annat konto: logga ut och tillbaka till /join via inloggningen.
+    return (
+      <div className="space-y-4">
+        <h2 className="text-lg font-semibold">{t("org.join.wrongAccountTitle")}</h2>
+        <p role="alert" className="text-sm text-amber-200">
+          {t("org.join.wrongAccountBody", { email, current: sessionEmail ?? "" })}
+        </p>
+        <button
+          type="button"
+          onClick={() => startTransition(() => signOut({ callbackUrl: loginHref }))}
+          disabled={isPending}
+          className={primary}
+        >
+          {isPending ? <Loader2 className="animate-spin" /> : t("org.join.switchAccount")}
+        </button>
+      </div>
+    );
+  }
+
   if (mode === "accept") {
     return (
       <div className="space-y-4">
-        {sessionEmail && sessionEmail.toLowerCase() !== email && (
-          <p className="text-xs text-amber-200">{t("org.join.otherEmail", { email, current: sessionEmail })}</p>
-        )}
         {errorBox}
         <button type="button" onClick={accept} disabled={isPending} className={primary}>
           {isPending ? <Loader2 className="animate-spin" /> : t("org.join.accept", { org: orgName })}

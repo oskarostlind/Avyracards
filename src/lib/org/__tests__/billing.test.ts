@@ -85,6 +85,7 @@ function event(type: string, object: unknown): Stripe.Event {
 }
 
 beforeEach(() => {
+  vi.unstubAllEnvs();
   db.orgs = [
     { id: "org-1", stripeSubscriptionId: null, stripeCustomerId: null, subscriptionStatus: null, seats: 0, currentPeriodEnd: null },
   ];
@@ -170,6 +171,11 @@ describe("rena funktioner", () => {
 });
 
 describe("handleOrgStripeEvent — routning", () => {
+  beforeEach(() => {
+    // Riktig nyckel krävs för att org-grenen ska fråga Stripe (mockad här).
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_unit");
+  });
+
   it("checkout.session.completed utan org-metadata hör inte hit (privat premium/kortorder)", async () => {
     const handled = await handleOrgStripeEvent(
       event("checkout.session.completed", { id: "cs_1", metadata: { type: "premium_subscription", userId: "u1" } }),
@@ -234,9 +240,62 @@ describe("handleOrgStripeEvent — routning", () => {
 
   it("subscription.updated hittar orgen via sparat stripeSubscriptionId (utan metadata)", async () => {
     db.orgs[0].stripeSubscriptionId = "sub_1";
-    const handled = await handleOrgStripeEvent(event("customer.subscription.updated", sub({ metadata: {}, quantity: 12, status: "past_due" })));
+    const s1 = sub({ metadata: {}, quantity: 12, status: "past_due" });
+    stripeMock.subscriptions.retrieve.mockResolvedValue(s1);
+    const handled = await handleOrgStripeEvent(event("customer.subscription.updated", s1));
     expect(handled).toBe(true);
+    expect(stripeMock.subscriptions.retrieve).toHaveBeenCalledWith("sub_1");
     expect(db.orgs[0]).toMatchObject({ seats: 12, subscriptionStatus: "past_due" });
+  });
+
+  it("subscription.updated tillämpar Stripes aktuella läge, inte händelsens (fel ordning)", async () => {
+    db.orgs[0].stripeSubscriptionId = "sub_1";
+    // Händelsen är gammal (5 platser), Stripe har redan 8.
+    stripeMock.subscriptions.retrieve.mockResolvedValue(sub({ quantity: 8 }));
+    await handleOrgStripeEvent(event("customer.subscription.updated", sub({ quantity: 5 })));
+    expect(db.orgs[0].seats).toBe(8);
+  });
+
+  it("försenad subscription.updated(active) efter deleted återupplivar inte premium", async () => {
+    Object.assign(db.orgs[0], { stripeSubscriptionId: "sub_1", subscriptionStatus: "active", seats: 6 });
+    await handleOrgStripeEvent(event("customer.subscription.deleted", sub({ status: "canceled" })));
+    expect(db.orgs[0]).toMatchObject({ stripeSubscriptionId: null, subscriptionStatus: "canceled", seats: 0 });
+    syncOrgPremium.mockClear();
+
+    // Händelsens kopia säger active, men Stripe säger canceled.
+    stripeMock.subscriptions.retrieve.mockResolvedValue(sub({ status: "canceled" }));
+    const handled = await handleOrgStripeEvent(event("customer.subscription.updated", sub({ status: "active", quantity: 6 })));
+    expect(handled).toBe(true);
+    expect(stripeMock.subscriptions.retrieve).toHaveBeenCalledWith("sub_1");
+    expect(db.orgs[0]).toMatchObject({ stripeSubscriptionId: null, subscriptionStatus: "canceled", seats: 0 });
+    expect(syncOrgPremium).not.toHaveBeenCalled();
+  });
+
+  it("subscription.updated ignoreras om orgen hunnit få en annan prenumeration", async () => {
+    Object.assign(db.orgs[0], { stripeSubscriptionId: null, subscriptionStatus: "canceled", seats: 0 });
+    // Mellan findOrgId och retrieve: orgen kopplas till en ny prenumeration.
+    stripeMock.subscriptions.retrieve.mockImplementation(async () => {
+      db.orgs[0].stripeSubscriptionId = "sub_ny";
+      return sub({ id: "sub_1", status: "active" });
+    });
+    await handleOrgStripeEvent(event("customer.subscription.updated", sub({ id: "sub_1" })));
+    expect(db.orgs[0]).toMatchObject({ stripeSubscriptionId: "sub_ny", subscriptionStatus: "canceled", seats: 0 });
+    expect(syncOrgPremium).not.toHaveBeenCalled();
+  });
+
+  it("utan konfigurerad Stripe (lokalt/e2e) används händelsens kopia — inga Stripe-anrop", async () => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_placeholder_e2e");
+    db.orgs[0].stripeSubscriptionId = "sub_1";
+    await handleOrgStripeEvent(event("customer.subscription.updated", sub({ quantity: 7 })));
+    expect(stripeMock.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(db.orgs[0].seats).toBe(7);
+  });
+
+  it("subscription.updated där Stripe säger canceled släpper en fortfarande kopplad prenumeration", async () => {
+    Object.assign(db.orgs[0], { stripeSubscriptionId: "sub_1", subscriptionStatus: "active", seats: 6 });
+    stripeMock.subscriptions.retrieve.mockResolvedValue(sub({ status: "canceled" }));
+    await handleOrgStripeEvent(event("customer.subscription.updated", sub({ status: "active" })));
+    expect(db.orgs[0]).toMatchObject({ stripeSubscriptionId: null, subscriptionStatus: "canceled", seats: 0 });
   });
 
   it("subscription.updated via metadata kopplar inte en annan orgs prenumeration", async () => {

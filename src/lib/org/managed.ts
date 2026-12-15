@@ -74,8 +74,6 @@ export async function createManagedProfile(orgId: string, input: ManagedProfileI
   });
   if (!org) throw new Error("Organisationen finns inte.");
 
-  if (!input.skipSeatCheck) await assertFreeSeat(orgId);
-
   const existing = await prisma.user.findUnique({ where: { username }, select: { id: true } });
   if (existing) throw new UsernameTakenError();
 
@@ -84,6 +82,8 @@ export async function createManagedProfile(orgId: string, input: ManagedProfileI
   let created;
   try {
     created = await prisma.$transaction(async (tx) => {
+      // Platskontroll i samma transaktion som skapandet (radlås på orgen).
+      if (!input.skipSeatCheck) await assertFreeSeat(tx, orgId);
       // id:t finns först efter create, så mejlet sätts i två steg.
       const user = await tx.user.create({
         data: {

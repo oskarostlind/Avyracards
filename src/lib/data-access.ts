@@ -1,53 +1,109 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
-export async function getDashboardUserWithRecentOrders(userId: string) {
-  const [user, hasOrderedCardOrder] = await Promise.all([
+/**
+ * Fälten dashboarden (DashboardShell och dess barn) faktiskt använder.
+ *
+ * Explicit select — aldrig hela User-raden: allt som skickas till en
+ * klientkomponent hamnar i RSC-payloaden, och raden innehåller hemligheter
+ * (passwordHash, resetPasswordToken, verificationToken, appleRefreshToken,
+ * stripeCustomerId …). Särskilt viktigt när en org-admin agerar för en medlem.
+ * Lägg till fält här när UI:t behöver dem.
+ */
+export const DASHBOARD_USER_SELECT = {
+  id: true,
+  name: true,
+  username: true,
+  email: true,
+  emailVerified: true,
+  role: true,
+  profileMode: true,
+  isPremium: true,
+  hasSeenOnboarding: true,
+  redirectLinkId: true,
+  // Social
+  bio: true,
+  avatarUrl: true,
+  phoneNumber: true,
+  contactEmail: true,
+  location: true,
+  themeSettings: true,
+  // Business
+  businessAvatarUrl: true,
+  businessThemeSettings: true,
+  businessHeadline: true,
+  businessEmail: true,
+  businessPhone: true,
+  businessRegion: true,
+  jobTitle: true,
+  companyName: true,
+  companyLogoUrl: true,
+  companyDescription: true,
+  companyWebsite: true,
+  careerPageUrl: true,
+  bookingUrl: true,
+  vcardUrl: true,
+  expertiseTags: true,
+  languages: true,
+  links: { orderBy: { order: "asc" } },
+  // Limited edition: Founder-badge i dashboardens rubrik.
+  collectibles: {
+    orderBy: { grantedAt: "asc" },
+    select: { dropId: true, serial: true, drop: { select: { maxSupply: true } } },
+  },
+} satisfies Prisma.UserSelect;
+
+export type DashboardUser = Prisma.UserGetPayload<{ select: typeof DASHBOARD_USER_SELECT }>;
+
+/**
+ * Dashboardens användardata. `onBehalf` (org-admin redigerar en medlem):
+ * kontonivå — kontomejl, verifiering och kortköp — utelämnas, den hör till
+ * medlemmen och inte till den som redigerar.
+ */
+export async function getDashboardUser(
+  userId: string,
+  opts: { onBehalf?: boolean } = {},
+): Promise<{ user: DashboardUser | null; hasOrderedCard: boolean; needsUsernameSetup: boolean }> {
+  const [row, hasOrderedCardOrder] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
-      include: {
-        links: { orderBy: { order: "asc" } },
-        // Limited edition: Founder-badge i dashboardens rubrik.
-        collectibles: {
-          orderBy: { grantedAt: "asc" },
-          select: { dropId: true, serial: true, drop: { select: { maxSupply: true } } },
-        },
-        orders: {
-          where: { status: "PAID" },
-          include: {
-            items: {
-              include: {
-                productVariant: true,
-              },
-            },
-          },
-          orderBy: { createdAt: "desc" },
-          take: 20,
-        },
+      select: {
+        ...DASHBOARD_USER_SELECT,
+        // Bara för att räkna ut needsUsernameSetup — lämnar aldrig servern.
+        appleId: true,
+        passwordHash: true,
       },
     }),
-    prisma.order.findFirst({
-      where: {
-        userId,
-        status: "PAID",
-        items: {
-          some: {
-            productVariant: {
-              type: "PHYSICAL",
-            },
+    opts.onBehalf
+      ? Promise.resolve(null)
+      : prisma.order.findFirst({
+          where: {
+            userId,
+            status: "PAID",
+            items: { some: { productVariant: { type: "PHYSICAL" } } },
           },
-        },
-      },
-      select: { id: true },
-    }),
+          select: { id: true },
+        }),
   ]);
 
-  if (!user) {
-    return { user: null, hasOrderedCard: false };
+  if (!row) return { user: null, hasOrderedCard: false, needsUsernameSetup: false };
+
+  const { appleId, passwordHash, ...user } = row;
+
+  // Apple-konton skapas med ett automatiskt genererat användarnamn (baserat på
+  // e-post-prefixet, som med Apples "Dölj min e-post" blir ett obegripligt
+  // relay-alias). Sådana konton saknar alltid ett lösenord (se
+  // createUserFromApple i apple-user.ts) — vanlig registrering och
+  // Apple-länkning till ett befintligt konto sätter alltid passwordHash.
+  const needsUsernameSetup = !opts.onBehalf && Boolean(appleId) && !passwordHash && !user.hasSeenOnboarding;
+
+  if (opts.onBehalf) {
+    return {
+      user: { ...user, email: "", emailVerified: null },
+      hasOrderedCard: false,
+      needsUsernameSetup: false,
+    };
   }
 
-  return {
-    user,
-    hasOrderedCard: !!hasOrderedCardOrder,
-  };
+  return { user, hasOrderedCard: !!hasOrderedCardOrder, needsUsernameSetup };
 }
-

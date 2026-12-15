@@ -238,6 +238,36 @@ export async function findOrgIdForSubscription(sub: Stripe.Subscription): Promis
   return org.id;
 }
 
+/**
+ * created/updated kan komma i fel ordning (Stripe garanterar ingen ordning):
+ * en försenad updated(active) efter deleted skulle annars återuppliva
+ * premium. Därför tillämpas aldrig händelsens kopia — prenumerationens
+ * aktuella läge hämtas från Stripe. Ignoreras om orgen redan har en annan
+ * prenumeration, eller om prenumerationen är avslutad och inte längre
+ * kopplad till orgen (deleted har redan hanterats).
+ *
+ * Utan konfigurerad Stripe (lokalt/e2e, placeholder-nyckel) finns inget att
+ * fråga — då används händelsens kopia, så att inga riktiga Stripe-anrop görs.
+ */
+export async function applyCurrentSubscriptionState(orgId: string, eventSub: Stripe.Subscription): Promise<void> {
+  const current = isStripeConfigured() ? await stripe.subscriptions.retrieve(eventSub.id) : eventSub;
+  const org = await prisma.organization.findUnique({
+    where: { id: orgId },
+    select: { stripeSubscriptionId: true },
+  });
+  if (!org) return;
+  if (org.stripeSubscriptionId && org.stripeSubscriptionId !== current.id) {
+    console.warn(`[org-billing] Org ${orgId} har prenumerationen ${org.stripeSubscriptionId}; ignorerar ${current.id}.`);
+    return;
+  }
+  if (DEAD_SUBSCRIPTION_STATUSES.has(current.status)) {
+    // Fortfarande kopplad: släpp den (som deleted). Annars redan släppt — ignorera.
+    if (org.stripeSubscriptionId === current.id) await applySubscriptionToOrg(orgId, current);
+    return;
+  }
+  await applySubscriptionToOrg(orgId, current);
+}
+
 /** Är det här en org-händelse? Används av webhooken för att routa (testas). */
 export function isOrgSeatsMetadata(metadata: Stripe.Metadata | null | undefined): boolean {
   return metadata?.type === ORG_SEATS_TYPE;
@@ -289,7 +319,7 @@ export async function handleOrgStripeEvent(event: Stripe.Event): Promise<boolean
       }
       const orgId = await findOrgIdForSubscription(sub);
       if (!orgId) return isOrgSeatsMetadata(sub.metadata);
-      await applySubscriptionToOrg(orgId, sub);
+      await applyCurrentSubscriptionState(orgId, sub);
       return true;
     }
     default:

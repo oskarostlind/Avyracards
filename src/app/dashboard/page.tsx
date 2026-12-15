@@ -5,7 +5,7 @@ import { ActingBar } from "@/components/org/acting-bar";
 import { OrgMenuLink } from "@/components/org/org-menu-link";
 import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { VARIANT_IDS } from "@/lib/constants";
-import { getDashboardUserWithRecentOrders } from "@/lib/data-access";
+import { getDashboardUser } from "@/lib/data-access";
 
 export const runtime = "nodejs";
 
@@ -18,21 +18,14 @@ export default async function DashboardPage() {
     redirect("/login");
   }
 
-  const { user, hasOrderedCard } = await getDashboardUserWithRecentOrders(
+  // Explicit select (se data-access.ts): inga hemligheter i RSC-payloaden,
+  // och i onBehalf-läge ingen kontonivå (mejl, ordrar) för medlemmen.
+  const { user, hasOrderedCard, needsUsernameSetup } = await getDashboardUser(
     acting.profileUserId,
+    { onBehalf: acting.onBehalf },
   );
 
   if (!user) redirect("/login");
-
-  // Apple-konton skapas med ett automatiskt genererat användarnamn (baserat på
-  // e-post-prefixet, som med Apples "Dölj min e-post" blir ett obegripligt
-  // relay-alias). Sådana konton saknar alltid ett lösenord (se
-  // createUserFromApple i apple-user.ts) — vanlig registrering och
-  // Apple-länkning till ett befintligt konto sätter alltid passwordHash.
-  // Derived i stället för en egen kolumn: håller schemat oförändrat.
-  const needsUsernameSetup =
-    !acting.onBehalf &&
-    Boolean(user.appleId) && !user.passwordHash && !user.hasSeenOnboarding;
 
   // 3. Hämta priser för widgeten (för de som INTE köpt)
   const variants = await prisma.productVariant.findMany({

@@ -1,4 +1,4 @@
-import { PremiumSource } from "@prisma/client";
+import { PremiumSource, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 /**
@@ -58,8 +58,8 @@ export async function syncOrgPremium(orgId: string): Promise<{ granted: number; 
 }
 
 /** När någon lämnar en org: ta bort premium om (och bara om) orgen gav det. */
-export async function revokeOrgPremiumForUser(userId: string): Promise<void> {
-  await prisma.user.updateMany({
+export async function revokeOrgPremiumForUser(userId: string, tx: Prisma.TransactionClient = prisma): Promise<void> {
+  await tx.user.updateMany({
     where: { id: userId, premiumSource: PremiumSource.ORGANIZATION },
     data: { isPremium: false, premiumSource: null, premiumExpiresAt: null },
   });

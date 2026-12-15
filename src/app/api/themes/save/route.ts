@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getActingProfile } from "@/lib/org/access";
 import { isThemeLocked } from "@/lib/org/fields";
-import { recordOnBehalfRevision } from "@/lib/org/revision";
+import { updateProfileWithRevision } from "@/lib/org/revision";
 import { prisma } from "@/lib/prisma";
 import { ThemeMode, CustomThemeSettings } from "@/types/theme";
 import { sanitizeThemeSettings } from "@/lib/feature-access";
@@ -51,12 +51,14 @@ export async function POST(req: Request) {
         ? { businessThemeSettings: safeSettings }
         : { themeSettings: safeSettings };
 
-    await recordOnBehalfRevision(acting);
-
-    const updatedUser = await prisma.user.update({
-      where: { id: acting.profileUserId },
-      data: updateData,
-    });
+    // onBehalf: revision + ändring i samma transaktion.
+    const updatedUser = await updateProfileWithRevision(acting, (db) =>
+      db.user.update({
+        where: { id: acting.profileUserId },
+        data: updateData,
+        select: { themeSettings: true, businessThemeSettings: true },
+      }),
+    );
 
     const returnedSettings =
       targetMode === "BUSINESS"

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import type { User, Link } from "@prisma/client";
+import type { DashboardUser } from "@/lib/data-access";
 import { CollapsibleSection } from "@/components/dashboard/accordion";
 import { AvatarUploader } from "@/components/avatar-uploader";
 import { useT } from "@/i18n/client";
@@ -10,7 +10,7 @@ import { SaveBar, TextAreaField, TextField, withHttps } from "@/components/dashb
 import { useDashboardToast } from "@/components/dashboard/dashboard-toast";
 
 type BusinessProfileFormProps = {
-  user: User & { links: Link[] };
+  user: DashboardUser;
   /** Rapporterar osparade ändringar uppåt (varning vid lägesbyte). */
   onDirtyChange?: (dirty: boolean) => void;
   /** Företagskonton: fält orgen låst för medlemmen. Servern ignorerar dem ändå. */

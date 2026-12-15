@@ -232,10 +232,10 @@ function offboardingOutcome(error: unknown): Outcome {
 
 /** "Koppla loss": medlem med eget konto lämnar orgen, Social-profilen orörd. */
 export async function detachMemberAction(orgId: string, userId: string) {
-  await requireOrg(orgId);
+  const actor = await requireOrg(orgId);
   let outcome: Outcome;
   try {
-    const { cardsReturned } = await detachMember(orgId, userId);
+    const { cardsReturned } = await detachMember(orgId, userId, actor);
     outcome = { notice: "memberDetached", extra: { count: cardsReturned } };
   } catch (error) {
     outcome = offboardingOutcome(error);
@@ -245,13 +245,13 @@ export async function detachMemberAction(orgId: string, userId: string) {
 
 /** Hanterad profil överlämnas till en annan medlem (kort + ev. direktlänk). */
 export async function handOverProfileAction(orgId: string, userId: string, formData: FormData) {
-  await requireOrg(orgId);
+  const actor = await requireOrg(orgId);
   const successorId = text(formData, "successorId", 64);
   let outcome: Outcome;
   try {
     const { cardsMoved } = await handOverManagedProfile(orgId, userId, successorId, {
       redirect: formData.get("redirect") === "on",
-    });
+    }, actor);
     outcome = { notice: "profileHandedOver", extra: { count: cardsMoved } };
   } catch (error) {
     outcome = offboardingOutcome(error);
@@ -261,10 +261,10 @@ export async function handOverProfileAction(orgId: string, userId: string, formD
 
 /** "Ta bort profil": hanterad profil spärras med orsak (ingen hård radering). */
 export async function suspendManagedProfileAction(orgId: string, userId: string, formData: FormData) {
-  await requireOrg(orgId);
+  const actor = await requireOrg(orgId);
   let outcome: Outcome;
   try {
-    await suspendManagedProfile(orgId, userId, text(formData, "reason", 300) || null);
+    await suspendManagedProfile(orgId, userId, text(formData, "reason", 300) || null, actor);
     outcome = { notice: "profileRemoved" };
   } catch (error) {
     outcome = offboardingOutcome(error);

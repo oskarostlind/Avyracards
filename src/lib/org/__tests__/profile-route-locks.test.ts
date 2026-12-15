@@ -19,7 +19,11 @@ const acting = {
 const update = vi.fn(async ({ data }: any) => ({ id: "member", ...data, businessThemeSettings: data.businessThemeSettings ?? null }));
 
 vi.mock("@/lib/org/access", () => ({ getActingProfile: vi.fn(async () => acting.current) }));
-vi.mock("@/lib/org/revision", () => ({ recordOnBehalfRevision: vi.fn(async () => {}) }));
+vi.mock("@/lib/org/revision", () => ({
+  updateProfileWithRevision: vi.fn(async (_acting: unknown, write: (db: unknown) => unknown) =>
+    write({ user: { update: (...args: any[]) => update(...(args as [any])) } }),
+  ),
+}));
 vi.mock("@/lib/wallet/google", () => ({ syncGoogleWalletPass: vi.fn(async () => {}) }));
 vi.mock("@/i18n/server", () => ({ getT: () => (key: string) => key }));
 vi.mock("@/lib/prisma", () => ({
