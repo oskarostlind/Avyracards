@@ -1691,7 +1691,7 @@ export const sv = {
       s5BodyAfter: "för att utöva dina rättigheter.",
       s6Title: "6. Cookies",
       s6Body:
-        "Vi använder cookies för att förbättra användarupplevelsen, mäta trafik och hantera inloggningar. Du kan välja att blockera cookies i din webbläsare, men vissa funktioner kan då sluta fungera.",
+        "Vi använder cookies för att förbättra användarupplevelsen, mäta trafik och hantera inloggningar. Du kan välja att blockera cookies i din webbläsare, men vissa funktioner kan då sluta fungera. När du besöker sajten sparar vi i en sessionscookie (som försvinner när webbläsaren stängs) varifrån du kom: länkande webbplats, eventuella kampanjtaggar (utm) och första sidan du besökte. Cookien innehåller ingen identifierare. Skapar du ett konto sparas uppgifterna på kontot så att vi kan se vilka kanaler som ger nya användare; de delas inte med någon annan.",
       s7Title: "7. Ändringar i policyn",
       s7Body:
         "Vi kan uppdatera denna policy vid behov. Den senaste versionen finns alltid på denna sida.",
