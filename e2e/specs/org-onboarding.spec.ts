@@ -258,15 +258,16 @@ test("företag registrerar sig → guide → org-dashboard → kollega går med 
       await expect(memberRow(owner, `@${managedUsername}`)).toContainText(t("org.dashboard.status.active"));
     });
 
-    await test.step("ägaren gör kollegan till admin och tar bort hen igen", async () => {
+    await test.step("ägaren gör kollegan till admin och kopplar loss hen igen", async () => {
       const row = memberRow(owner, `@${colleagueUsername}`);
       await press(row.getByRole("button", { name: exact(t("org.dashboard.members.makeAdmin")) }));
       await expectNotice(owner, "adminGranted");
       await expect(memberRow(owner, `@${colleagueUsername}`)).toContainText(t("org.roles.ADMIN"));
 
-      owner.once("dialog", (dialog) => void dialog.accept());
+      // Fas 5: dialog (ingen window.confirm) — kollegan har eget konto → "Koppla loss".
       await press(memberRow(owner, `@${colleagueUsername}`).getByRole("button", { name: exact(t("org.dashboard.members.remove")) }));
-      await expectNotice(owner, "memberRemoved");
+      await owner.getByRole("dialog").getByRole("button", { name: exact(t("org.dashboard.offboard.detachSubmit")) }).click();
+      await expectNotice(owner, "memberDetached", { count: 0 });
       await expect(memberRow(owner, `@${colleagueUsername}`)).toHaveCount(0);
     });
   } finally {
