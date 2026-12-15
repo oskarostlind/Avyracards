@@ -42,9 +42,12 @@ export class SeatCountError extends Error {
   }
 }
 
-/** Validerar önskat antal platser mot antalet medlemmar. */
-export function validateSeatCount(seats: unknown, usedSeats: number): number {
-  const min = orgMinSeats(usedSeats);
+/**
+ * Validerar önskat antal betalda platser mot antalet medlemmar minus
+ * gratisplatserna: minst max(1, usedSeats − compSeats).
+ */
+export function validateSeatCount(seats: unknown, usedSeats: number, compSeats = 0): number {
+  const min = orgMinSeats(usedSeats, compSeats);
   const n = typeof seats === "number" ? seats : Number(seats);
   if (!Number.isInteger(n) || n < min || n > ORG_MAX_SEATS) throw new SeatCountError(min, ORG_MAX_SEATS);
   return n;
@@ -154,10 +157,10 @@ function seatItemOf(sub: Stripe.Subscription): SeatItem | null {
 export async function changeOrgSeats(orgId: string, requested: unknown): Promise<{ seats: number }> {
   const org = await prisma.organization.findUnique({
     where: { id: orgId },
-    select: { stripeSubscriptionId: true, subscriptionStatus: true, publicProfileUserId: true },
+    select: { stripeSubscriptionId: true, subscriptionStatus: true, publicProfileUserId: true, compSeats: true },
   });
   if (!org || !hasLiveOrgSubscription(org)) throw new Error("no_subscription");
-  const seats = validateSeatCount(requested, await countUsedSeats(orgId, org.publicProfileUserId));
+  const seats = validateSeatCount(requested, await countUsedSeats(orgId, org.publicProfileUserId), org.compSeats);
 
   const sub = await stripe.subscriptions.retrieve(org.stripeSubscriptionId!);
   const item = seatItemOf(sub);

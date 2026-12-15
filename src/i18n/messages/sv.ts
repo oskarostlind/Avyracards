@@ -2391,7 +2391,7 @@ export const sv = {
       upgradeTitle: "Uppgradera till premium",
       changeTitle: "Ändra antal platser",
       seatsLabel: "Antal platser",
-      seatsMin: "Minst {min} – en plats per medlem (bolagsprofilen räknas inte).",
+      seatsMin: "Minst {min} – en plats per medlem, minus gratisplatserna (bolagsprofilen räknas inte).",
       decrease: "Färre platser",
       increase: "Fler platser",
       upgrade: "Uppgradera",

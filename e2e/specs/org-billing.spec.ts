@@ -214,6 +214,21 @@ test("betalningsfliken: pris, rabatt, kassa utan Stripe, webhook ger premium och
     quote: { seats: 10, unitAmount: 23920, total: 239200, currency: "sek" },
   });
 
+  // Gratisplatser täcker en del av medlemmarna: minst max(1, 4 − 2) = 2 betalda.
+  await prisma.organization.update({ where: { id: s.orgId }, data: { compSeats: 2 } });
+  try {
+    const belowComp = await page.request.post(`/api/org/${s.orgId}/billing/checkout`, { data: { seats: 1 } });
+    expect(belowComp.status()).toBe(400);
+    expect(await belowComp.json()).toMatchObject({ error: "invalidSeats", min: 2 });
+    const withComp = await page.request.post(`/api/org/${s.orgId}/billing/checkout`, { data: { seats: 2 } });
+    expect(withComp.status()).toBe(503);
+    await page.goto(`${orgUrl}?tab=billing`);
+    await expect(page.getByLabel(t("org.billing.seatsLabel"), { exact: true })).toHaveValue("2");
+    await expect(page.getByText(t("org.billing.seatsMin", { min: 2 }))).toBeVisible();
+  } finally {
+    await prisma.organization.update({ where: { id: s.orgId }, data: { compSeats: 0 } });
+  }
+
   // Vanlig medlem får inte röra betalningen.
   const memberCtx = await newContextAs(browser, "orgBizMember", variant, testInfo.project.use);
   const forbidden = await memberCtx.request.post(`/api/org/${s.orgId}/billing/checkout`, { data: { seats: 5 } });
