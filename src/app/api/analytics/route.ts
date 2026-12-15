@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from "next/server";
+import { localeForUser } from "@/lib/user-locale";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { sendPushNotification } from "@/lib/push";
@@ -199,6 +200,7 @@ export async function POST(req: NextRequest) {
         notifyOnProfileView: true,
         notifyOnLinkClick: true,
         notifyOnContactSave: true,
+        locale: true,
       },
     });
     const kind = resolveNotificationKind(decision.event.type, decision.event.source);
@@ -213,6 +215,7 @@ export async function POST(req: NextRequest) {
       const { title, body: message } = buildAnalyticsNotificationCopy(
         decision.event.type,
         decision.event.source,
+        localeForUser(ownerRow),
       );
 
       // `url` konsumeras av src/components/push-deep-link.tsx när notisen

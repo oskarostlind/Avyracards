@@ -6,6 +6,7 @@ import {
   LOCALE_COOKIE,
   LOCALE_COOKIE_MAX_AGE,
   defaultLocale,
+  isLocale,
   localeTags,
   type Locale,
 } from "./config";
@@ -90,4 +91,12 @@ export function setLocaleCookie(locale: Locale) {
   ]
     .filter(Boolean)
     .join("; ");
+}
+
+/** Läser språkcookien i webbläsaren. null = inget eget val gjort än. */
+export function readLocaleCookie(): Locale | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.split("; ").find((part) => part.startsWith(`${LOCALE_COOKIE}=`));
+  const value = match?.slice(LOCALE_COOKIE.length + 1);
+  return isLocale(value) ? value : null;
 }

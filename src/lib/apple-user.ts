@@ -1,4 +1,6 @@
 import { randomBytes } from "crypto";
+import { getLocale } from "@/i18n/server";
+import type { Locale } from "@/i18n/config";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { notifyAdmins } from "@/lib/admin-alerts";
@@ -51,6 +53,7 @@ export async function createUserFromApple(params: {
       appleId: params.appleId,
       appleEmail: params.email.toLowerCase(),
       emailVerified: new Date(),
+      locale: currentRequestLocale(),
     },
     select: {
       id: true,
@@ -128,4 +131,13 @@ export async function linkAppleWithCredentials(params: {
     email: user.email,
     username: user.username,
   };
+}
+
+/** Språket i den pågående requesten, eller undefined utanför en request. */
+function currentRequestLocale(): Locale | undefined {
+  try {
+    return getLocale();
+  } catch {
+    return undefined;
+  }
 }

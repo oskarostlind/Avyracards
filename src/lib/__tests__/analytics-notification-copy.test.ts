@@ -117,3 +117,20 @@ describe("buildAnalyticsNotificationCopy", () => {
     }
   });
 });
+
+describe("engelska notiser (kontots språk)", () => {
+  it("översätter titel, mening och kanal", () => {
+    expect(buildAnalyticsNotificationCopy("VIEW", "nfc", "en")).toEqual({
+      title: "Profile view",
+      body: "Someone opened your profile via your NFC card.",
+    });
+    expect(buildAnalyticsNotificationCopy("VIEW", "instagram", "en").body).toBe(
+      "Someone from Instagram opened your profile.",
+    );
+    expect(buildAnalyticsNotificationCopy("CLICK", "vcard", "en").title).toBe("Contact saved");
+  });
+
+  it("svenska är fortfarande standard", () => {
+    expect(buildAnalyticsNotificationCopy("VIEW", "nfc").title).toBe("Profilvisning");
+  });
+});

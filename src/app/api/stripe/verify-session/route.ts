@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { localeForUser } from "@/lib/user-locale";
 import { stripe } from "@/lib/stripe";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     // den här routen och Stripe-webhooken kan båda träffa samma köp.
     const before = await prisma.user.findUnique({
       where: { id: userId },
-      select: { isPremium: true, name: true, email: true },
+      select: { isPremium: true, name: true, email: true, locale: true },
     });
 
     await prisma.user.update({
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
         type: "premium_activated",
         to: before.email,
         name: before.name,
+        locale: localeForUser(before),
         source: "stripe",
       });
       await notifyAdmins({

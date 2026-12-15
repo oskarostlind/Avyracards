@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useIsApp } from "@/hooks/useIsApp";
 import { useT } from "@/i18n/client";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { LanguageMenu } from "@/components/language/language-menu";
 import { AppStoreLink } from "@/components/app-store-link";
 import { Instagram, Linkedin } from "lucide-react";
 import { SOCIAL_LINKS } from "@/lib/seo";
@@ -135,7 +135,7 @@ export function Footer() {
 
         <div className="space-y-3 text-xs text-nordic-highlight md:text-sm md:text-right">
           <div className="flex md:justify-end">
-            <LanguageSwitcher variant="compact" />
+            <LanguageMenu variant="inline" />
           </div>
           <div>AvyraCards {new Date().getFullYear()}.</div>
           <div>

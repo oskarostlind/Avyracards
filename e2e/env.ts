@@ -1,3 +1,4 @@
+import path from "node:path";
 /**
  * Miljön som testservern och global-setup körs med.
  *
@@ -37,6 +38,12 @@ export function assertLocalDatabase(url: string | undefined, label = "DATABASE_U
   }
 }
 
+/**
+ * Mappen där servern skriver mail i stället för att skicka dem (se
+ * E2E_MAIL_CAPTURE_DIR i src/lib/mailer.ts). Läses av language.spec.ts.
+ */
+export const E2E_MAIL_DIR = path.resolve(process.cwd(), ".e2e-mail");
+
 /** Miljö för `next build`/`next start` och prisma-kommandon i testerna. */
 export function testServerEnv(): Record<string, string> {
   return {
@@ -53,6 +60,7 @@ export function testServerEnv(): Record<string, string> {
     ANALYTICS_HASH_SECRET: "test-e2e-analytics",
     // Externa tjänster: tomma/placeholder så att inget går ut på riktigt.
     RESEND_API_KEY: "",
+    E2E_MAIL_CAPTURE_DIR: E2E_MAIL_DIR,
     SMTP_FROM: "",
     MAIL_FROM: "",
     MAIL_REPLY_TO: "",

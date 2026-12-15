@@ -35,9 +35,16 @@ export const sv = {
 
   language: {
     label: "Språk",
-    description: "Välj vilket språk appen ska visas på.",
+    description: "Gäller appen, mejl och notiser.",
     switchTo: "Byt till {language}",
     ariaLabel: "Välj språk",
+    current: "Språk: {language}",
+    suggestion: {
+      question: "Vill du se sidan på svenska?",
+      accept: "Ja, byt till svenska",
+      stay: "Fortsätt på svenska",
+      close: "Stäng",
+    },
   },
 
   nav: {
