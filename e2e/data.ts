@@ -22,7 +22,9 @@ export type RoleKey =
   | "themesFree"
   | "themesPremium"
   | "claim"
-  | "onboarding";
+  | "onboarding"
+  | "orgAdmin"
+  | "orgMember";
 
 /** Roller som loggas in i auth.setup och får en sparad storageState. */
 export const LOGIN_ROLES: RoleKey[] = [
@@ -34,7 +36,14 @@ export const LOGIN_ROLES: RoleKey[] = [
   "themesPremium",
   "claim",
   "onboarding",
+  "orgAdmin",
+  "orgMember",
 ];
+
+/** Organisationen som organizations.spec skapar (raderas av seeden). */
+export function e2eOrgFor(variant: Variant) {
+  return { name: `E2E Org ${variant}`, slug: `e2e-org-${variant}`, managedUsername: `e2e_managed_${variant}` };
+}
 
 export type SeedUser = {
   key: string;

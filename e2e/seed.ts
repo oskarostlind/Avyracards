@@ -28,6 +28,11 @@ export async function seed() {
     // Låg kostnadsfaktor: seeden körs vid varje testkörning.
     const passwordHash = await bcrypt.hash(E2E_PASSWORD, 8);
 
+    // Företagskonton: organisationer och hanterade profiler som
+    // organizations.spec skapat. Medlemmarnas organizationId nollas av FK:n.
+    await prisma.organization.deleteMany({ where: { slug: { startsWith: "e2e-org-" } } });
+    await prisma.user.deleteMany({ where: { isManaged: true, username: { startsWith: "e2e_managed_" } } });
+
     for (const u of allSeedUsers()) {
       const data = {
         email: u.email,
@@ -47,6 +52,10 @@ export async function seed() {
         redirectEnabled: false,
         redirectLinkId: null,
         isSuspended: false,
+        organizationId: null,
+        isManaged: false,
+        premiumSource: null,
+        companyName: null,
       };
       const user = await prisma.user.upsert({
         where: { email: u.email },

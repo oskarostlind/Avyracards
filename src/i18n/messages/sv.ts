@@ -2061,7 +2061,7 @@ export const sv = {
   },
   org: {
     acting: {
-      switcherLabel: "Profil du redigerar",
+      switcherLabel: "Byt profil",
       myAccount: "Mitt konto",
       managed: "hanterad",
       banner: "Du redigerar {name} ({org})",

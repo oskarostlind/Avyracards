@@ -23,7 +23,7 @@ export const metadata = {
 };
 
 const inputClass =
-  "w-full bg-nordic-primary border border-nordic-highlight/40 rounded-lg px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-blue-500";
+  "w-full bg-nordic-primary border border-nordic-highlight/40 rounded-lg px-3 py-2 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-blue-500";
 const labelClass = "flex flex-col gap-1 text-xs text-nordic-highlight";
 const cardClass = "bg-slate-900 border border-nordic-highlight/40 rounded-2xl p-6 space-y-4";
 const headingClass =

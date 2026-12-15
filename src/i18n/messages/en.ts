@@ -2051,7 +2051,7 @@ export const en: Messages = {
   },
   org: {
     acting: {
-      switcherLabel: "Profile you're editing",
+      switcherLabel: "Switch profile",
       myAccount: "My account",
       managed: "managed",
       banner: "You're editing {name} ({org})",

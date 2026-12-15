@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Building2, CornerUpLeft } from "lucide-react";
 
@@ -67,15 +67,19 @@ export function ActingProfileSwitcher({
 }) {
   const t = useT();
   const { switchTo, isPending, error } = useSwitchProfile();
+  const selectId = useId();
   const listed =
     profileUserId === actorId || orgs.some((o) => o.members.some((m) => m.id === profileUserId));
 
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex items-center gap-2 rounded-2xl border border-white/10 bg-nordic-primary/70 px-3 py-2 text-sm text-nordic-highlight">
+      <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-nordic-primary/70 px-3 py-2 text-sm text-nordic-highlight">
         <Building2 size={16} className="shrink-0 text-nordic-accent" aria-hidden />
-        <span className="shrink-0">{t("org.acting.switcherLabel")}</span>
+        <label htmlFor={selectId} className="shrink-0">
+          {t("org.acting.switcherLabel")}
+        </label>
         <select
+          id={selectId}
           value={profileUserId}
           disabled={isPending}
           onChange={(e) => switchTo(e.target.value === actorId ? null : e.target.value)}
@@ -96,7 +100,7 @@ export function ActingProfileSwitcher({
             </optgroup>
           ))}
         </select>
-      </label>
+      </div>
       {error && <p role="alert" className="px-1 text-xs text-red-400">{error}</p>}
     </div>
   );

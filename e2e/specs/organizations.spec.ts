@@ -1,0 +1,122 @@
+/**
+ * Företagskonton, fas 1: plattformsadmin skapar en organisation, lägger till
+ * medlem och hanterad profil; org-admin redigerar den hanterade profilen via
+ * profilväljaren; medlemmen ser låsta fält och kan inte kringgå dem.
+ *
+ * Seeden raderar orgar med slug "e2e-org-*" och hanterade "e2e_managed_*",
+ * så specen kan köras om mot samma databas.
+ */
+import type { Page } from "@playwright/test";
+import { test as base, expect, t, exact, newContextAs } from "../fixtures";
+import { ADMIN_USER, authFile, e2eOrgFor, userFor } from "../data";
+
+const test = base.extend({
+  storageState: async ({}, use) => {
+    await use(authFile(ADMIN_USER.key));
+  },
+});
+test.describe.configure({ mode: "serial" });
+
+async function expectNotice(page: Page, key: string) {
+  await expect(page.getByRole("status").filter({ hasText: t(`org.admin.notices.${key}`) })).toBeVisible();
+}
+
+test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ page, browser, variant, anonPage }, testInfo) => {
+  const org = e2eOrgFor(variant);
+  const orgAdmin = userFor("orgAdmin", variant);
+  const member = userFor("orgMember", variant);
+
+  // --- 1. Plattformsadmin skapar orgen med org-admin som ägare ------------
+  await page.goto("/admin/organizations");
+  await page.getByLabel(t("org.admin.createName"), { exact: true }).fill(org.name);
+  await page.getByLabel(t("org.admin.createSlug")).fill(org.slug);
+  await page.getByLabel(t("org.admin.createOwner")).fill(orgAdmin.email);
+  await page.getByRole("button", { name: exact(t("org.admin.createSubmit")) }).click();
+  await expect(page).toHaveURL(/\/admin\/organizations\/[^/?]+\?notice=created/);
+  await expectNotice(page, "created");
+  await expect(page.getByRole("heading", { name: org.name })).toBeVisible();
+
+  // --- 2. Gratisplatser + låst bolagsnamn ----------------------------------
+  await page.getByLabel(t("org.admin.compSeats")).fill("5");
+  await page.getByLabel(t("org.admin.lockable.companyName")).check();
+  await page.getByRole("button", { name: exact(t("org.admin.save")) }).click();
+  await expectNotice(page, "saved");
+  await expect(page.getByText(t("org.admin.seatsUsed", { used: 0, total: 5 }))).toBeVisible();
+
+  // --- 3. Befintlig användare som medlem -----------------------------------
+  const addMemberForm = page.locator("form").filter({ hasText: t("org.admin.members.addTitle") });
+  await addMemberForm.getByPlaceholder(t("org.admin.roles.identifier")).fill(member.username);
+  await addMemberForm.getByRole("button", { name: exact(t("org.admin.members.addSubmit")) }).click();
+  await expectNotice(page, "memberAdded");
+
+  // --- 4. Hanterad profil ----------------------------------------------------
+  const managedForm = page.locator("form").filter({ hasText: t("org.admin.managed.title") });
+  await managedForm.getByLabel(t("org.admin.managed.name"), { exact: true }).fill(`Hanterad ${variant}`);
+  await managedForm.getByLabel(t("org.admin.managed.username"), { exact: true }).fill(org.managedUsername);
+  await managedForm.getByRole("button", { name: exact(t("org.admin.managed.submit")) }).click();
+  await expectNotice(page, "managedCreated");
+  await expect(page.getByText(t("org.admin.seatsUsed", { used: 2, total: 5 }))).toBeVisible();
+
+  // Den hanterade profilen är publik, i BUSINESS-läge och har ärvt bolagsnamnet.
+  await anonPage.goto(`/u/${org.managedUsername}`);
+  await expect(anonPage.getByText(`Hanterad ${variant}`).first()).toBeVisible();
+  await expect(anonPage.getByText(org.name).first()).toBeVisible();
+
+  // --- 5. Org-admin redigerar den hanterade profilen via profilväljaren ------
+  const adminCtx = await newContextAs(browser, "orgAdmin", variant, testInfo.project.use);
+  const adminPage = await adminCtx.newPage();
+  await adminPage.goto("/dashboard");
+  const switcher = adminPage.getByRole("combobox", { name: t("org.acting.switcherLabel") });
+  await expect(switcher).toBeVisible();
+  const managedOption = adminPage.locator("option", { hasText: `@${org.managedUsername}` });
+  await switcher.selectOption(await managedOption.getAttribute("value") ?? "");
+  const banner = adminPage.getByText(t("org.acting.banner", { name: `Hanterad ${variant}`, org: org.name }));
+  await expect(banner).toBeVisible();
+
+  // Länken hamnar på den hanterade profilen, inte på org-adminens egen.
+  const created = await adminPage.request.post("/api/links", {
+    data: { label: `Org-länk ${variant}`, url: "https://example.com/org", mode: "BUSINESS" },
+  });
+  expect(created.status()).toBe(201);
+  await anonPage.reload();
+  await expect(anonPage.getByRole("link", { name: `Org-länk ${variant}` })).toBeVisible();
+
+  // Org-admin får ändra låsta fält på medlemmens profil.
+  const meAsManaged = await (await adminPage.request.get("/api/profile")).json();
+  expect(meAsManaged.username).toBe(org.managedUsername);
+  expect(meAsManaged.lockedFields).toEqual([]);
+
+  await adminPage.getByRole("button", { name: t("org.acting.back") }).click();
+  await expect(banner).toHaveCount(0);
+  const meAgain = await (await adminPage.request.get("/api/profile")).json();
+  expect(meAgain.username).toBe(orgAdmin.username);
+  await adminCtx.close();
+
+  // --- 6. Medlemmen: låst fält i UI och server-side ------------------------
+  const memberCtx = await newContextAs(browser, "orgMember", variant, testInfo.project.use);
+  const memberPage = await memberCtx.newPage();
+
+  const forbidden = await memberPage.request.post("/api/org/acting", { data: { userId: meAsManaged.id } });
+  expect(forbidden.status()).toBe(403);
+
+  const patch = await memberPage.request.patch("/api/profile", {
+    data: { companyName: "Kapat AB", jobTitle: "Säljare" },
+  });
+  expect(patch.ok()).toBeTruthy();
+  expect((await patch.json()).ignoredLockedFields).toEqual(["companyName"]);
+  const memberProfile = await (await memberPage.request.get("/api/profile")).json();
+  expect(memberProfile.companyName).toBe(org.name);
+  expect(memberProfile.jobTitle).toBe("Säljare");
+  expect(memberProfile.lockedFields).toEqual(["companyName"]);
+
+  await memberPage.goto("/dashboard?tab=profile");
+  await memberPage
+    .getByRole("radiogroup", { name: t("dashboard.mode.editing") })
+    .getByRole("radio", { name: t("dashboard.mode.business") })
+    .click();
+  const company = memberPage.getByLabel(t("businessForm.company"), { exact: true });
+  await expect(company).toHaveValue(org.name);
+  await expect(company).toHaveAttribute("readonly", "");
+  await expect(memberPage.getByText(t("org.locked.field", { org: org.name })).first()).toBeVisible();
+  await memberCtx.close();
+});
