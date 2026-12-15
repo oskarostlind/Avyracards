@@ -125,6 +125,8 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
       redirectEnabled: true,
       redirectLinkId: true,
       isSuspended: true,
+      // Företagskonton: "Jobbar på {org}" (se resolveWorksAt i profile-mapper).
+      organization: { select: { name: true, publicProfileUserId: true } },
       // Limited edition (Founders-badge + upplåst samlarram). Samma fråga,
       // ingen N+1.
       collectibles: {
@@ -201,8 +203,20 @@ export default async function PublicProfilePage({ params, searchParams }: PagePr
 
   // 2. SKAPA ETT "RENT" USER OBJEKT
   // Vi skriver över links med den filtrerade listan
+  // Bolagsprofilens användarnamn för "Jobbar på {org}" — en extra fråga bara
+  // för medlemmar i en org med bolagsprofil, i BUSINESS-läge.
+  const org = user.organization;
+  const publicProfileUsername =
+    displayMode === "BUSINESS" && org?.publicProfileUserId && org.publicProfileUserId !== user.id
+      ? (await prisma.user.findFirst({
+          where: { id: org.publicProfileUserId, isSuspended: false },
+          select: { username: true },
+        }))?.username ?? null
+      : null;
+
   const userForDisplay = {
     ...user,
+    organization: org ? { ...org, publicProfileUsername } : null,
     links: filteredLinks 
   };
 

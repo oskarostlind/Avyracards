@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import OrderView, { DbVariant } from "@/components/order-view";
 import { getProfileData, MappedProfileData } from "@/lib/profile-mapper";
 import { CustomThemeSettings, defaultSettings, ThemeMode } from "@/types/theme";
+import { canManageOrg } from "@/lib/org/access";
 
 function mapVariant(variant: any): DbVariant {
     return {
@@ -21,9 +22,17 @@ export function generateMetadata(): Metadata {
   return pageMetadata({ key: "order", path: "/order", smartBanner: true });
 }
 
-export default async function OrderPage() {
+export default async function OrderPage({ searchParams }: { searchParams: { org?: string } }) {
   const session = await auth();
   const userId = session?.user?.id;
+
+  // ?org=<id>: kortköp för ett företag. Bara org-admin/plattformsadmin — för
+  // alla andra ignoreras parametern tyst (vanligt privat köp).
+  let org: { id: string; name: string } | null = null;
+  const orgParam = typeof searchParams?.org === "string" ? searchParams.org.slice(0, 64) : "";
+  if (userId && orgParam && (await canManageOrg({ id: userId, role: session?.user?.role ?? null }, orgParam, "ADMIN"))) {
+    org = await prisma.organization.findUnique({ where: { id: orgParam }, select: { id: true, name: true } });
+  }
 
   // 1. Hämta användaren inkl. länkar och tema — profilförhandsvisningen i
   //    köpflödet ska visa KUNDENS riktiga profil, inte mock-data.
@@ -92,6 +101,7 @@ export default async function OrderPage() {
       profileData={profileData}
       profileSettings={profileSettings}
       premiumMonthlyOre={premiumMonthlyOre}
+      org={org}
     />
   );
 }

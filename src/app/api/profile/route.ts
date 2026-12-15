@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getActingProfile } from "@/lib/org/access";
+import { stripLockedFields } from "@/lib/org/fields";
+import { updateProfileWithRevision } from "@/lib/org/revision";
 import { syncGoogleWalletPass } from "@/lib/wallet/google";
 import { WALLET_PASS_FIELDS } from "@/lib/wallet/pass-content";
 import { getT } from "@/i18n/server";
@@ -107,9 +109,11 @@ const buildUpdateSchema = (t: Translator) => {
 async function updateProfile(req: Request) {
   const t = getT();
 
-  const session = await auth();
+  // Företagskonton: profilen som redigeras kan vara någon annans (org-admin
+  // via profilväljaren). Se src/lib/org/access.ts.
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json(
       { error: t("api.profile.notLoggedIn") },
       { status: 401 }
@@ -133,10 +137,16 @@ async function updateProfile(req: Request) {
     return NextResponse.json({ error: t("api.profile.invalidFields") }, { status: 400 });
   }
 
-  const data = parsed.data;
+  // Orgens låsta fält (bolagsnamn, logga …) ignoreras när medlemmen själv
+  // sparar. UI:t visar dem som låsta; det här är skyddet.
+  const { data, removed: ignoredLockedFields } = stripLockedFields(
+    parsed.data,
+    acting.lockedFields,
+  );
 
-  const updated = await prisma.user.update({
-    where: { id: session.user.id },
+  // onBehalf: revision + ändring i samma transaktion.
+  const updated = await updateProfileWithRevision(acting, (db) => db.user.update({
+    where: { id: acting.profileUserId },
     data: {
       // Basprofil
       name: data.name,
@@ -191,7 +201,7 @@ async function updateProfile(req: Request) {
       businessHeadline: true,
       jobTitle: true,
     },
-  });
+  }));
 
   // Wallet lifecycle: ett pass som redan ligger i användarens telefon är
   // serverägt och uppdateras inte av sig självt. Utan det här visade passet
@@ -204,19 +214,21 @@ async function updateProfile(req: Request) {
     await syncGoogleWalletPass(updated);
   }
 
-  return NextResponse.json(updated);
+  return NextResponse.json(
+    ignoredLockedFields.length > 0 ? { ...updated, ignoredLockedFields } : updated,
+  );
 }
 
 export async function GET() {
   const t = getT();
-  const session = await auth();
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json({ error: t("api.notLoggedIn") }, { status: 401 });
   }
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: acting.profileUserId },
     select: {
       id: true,
       email: true,
@@ -260,7 +272,7 @@ export async function GET() {
     return NextResponse.json({ error: t("api.userNotFound") }, { status: 404 });
   }
 
-  return NextResponse.json(user);
+  return NextResponse.json({ ...user, lockedFields: acting.lockedFields });
 }
 
 export async function PATCH(req: Request) {

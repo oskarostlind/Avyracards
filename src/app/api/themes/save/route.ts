@@ -1,14 +1,17 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
+import { isThemeLocked } from "@/lib/org/fields";
+import { updateProfileWithRevision } from "@/lib/org/revision";
 import { prisma } from "@/lib/prisma";
 import { ThemeMode, CustomThemeSettings } from "@/types/theme";
 import { sanitizeThemeSettings } from "@/lib/feature-access";
 
 export async function POST(req: Request) {
   try {
-    const session = await auth();
+    // Profilen som redigeras (egen eller, för org-admin, en medlems).
+    const acting = await getActingProfile();
 
-    if (!session?.user?.id) {
+    if (!acting) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
@@ -16,8 +19,17 @@ export async function POST(req: Request) {
     const targetMode: ThemeMode = mode === "BUSINESS" ? "BUSINESS" : "SOCIAL";
     const incoming: Partial<CustomThemeSettings> = settings ?? {};
 
+    // Företagskonton: orgen kan låsa BUSINESS-temat. Medlemmen får då inte
+    // spara det (org-admin får — då är lockedFields tom).
+    if (targetMode === "BUSINESS" && isThemeLocked(acting.lockedFields)) {
+      return NextResponse.json(
+        { error: "Temat är låst av din organisation.", locked: true },
+        { status: 403 },
+      );
+    }
+
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: acting.profileUserId },
       select: { isPremium: true, role: true, collectibles: { select: { dropId: true } } },
     });
 
@@ -39,10 +51,14 @@ export async function POST(req: Request) {
         ? { businessThemeSettings: safeSettings }
         : { themeSettings: safeSettings };
 
-    const updatedUser = await prisma.user.update({
-      where: { id: session.user.id },
-      data: updateData,
-    });
+    // onBehalf: revision + ändring i samma transaktion.
+    const updatedUser = await updateProfileWithRevision(acting, (db) =>
+      db.user.update({
+        where: { id: acting.profileUserId },
+        data: updateData,
+        select: { themeSettings: true, businessThemeSettings: true },
+      }),
+    );
 
     const returnedSettings =
       targetMode === "BUSINESS"

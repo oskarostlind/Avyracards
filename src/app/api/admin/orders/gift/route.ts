@@ -31,6 +31,8 @@ export async function POST(req: Request) {
       typeof body.customerEmail === "string" ? body.customerEmail.trim() : "";
     const username = typeof body.username === "string" ? body.username.trim() : "";
     const quantity = Number(body.quantity);
+    const organizationId =
+      typeof body.organizationId === "string" ? body.organizationId.trim() : "";
 
     if (!variantId) {
       return NextResponse.json({ error: "Välj en produktvariant" }, { status: 400 });
@@ -86,6 +88,18 @@ export async function POST(req: Request) {
       userId = user.id;
     }
 
+    // Valfri organisation: korten hamnar i orgens kortpool (fliken Kort i
+    // org-dashboarden) och ordern sparas som företagsorder.
+    if (organizationId) {
+      const org = await prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { id: true },
+      });
+      if (!org) {
+        return NextResponse.json({ error: "Organisationen finns inte" }, { status: 400 });
+      }
+    }
+
     const orderId = await fulfillPhysicalCardOrder({
       userId,
       amountTotal: 0,
@@ -93,6 +107,7 @@ export async function POST(req: Request) {
       customerEmail,
       checkoutSource: "admin_gift",
       premiumOption: "none",
+      organizationId: organizationId || null,
       items: [{ variantId, quantity, price: 0 }],
     });
 

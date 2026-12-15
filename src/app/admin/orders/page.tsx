@@ -50,7 +50,7 @@ export default async function AdminOrdersPage({
       : {}),
   };
 
-  const [orders, giftableVariants] = await Promise.all([
+  const [orders, giftableVariants, giftOrganizations] = await Promise.all([
     prisma.order.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -64,6 +64,12 @@ export default async function AdminOrdersPage({
       where: { isActive: true, type: "PHYSICAL" },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
+    }),
+    // Gratisorder kan kopplas till en organisation (företagets kortpool).
+    prisma.organization.findMany({
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+      take: 200,
     }),
   ]);
 
@@ -83,7 +89,7 @@ export default async function AdminOrdersPage({
               {t("admin.ordersList.title")}
             </h1>
           </div>
-          <GiftOrderForm variants={giftableVariants} />
+          <GiftOrderForm variants={giftableVariants} organizations={giftOrganizations} />
         </div>
 
         {/* Sök + statusfilter (GET-formulär: delbar URL, ingen client-JS) */}

@@ -20,7 +20,7 @@ export type AdminAlert =
       email: string;
       username?: string | null;
       /** Hur kontot skapades. */
-      via: "email" | "apple";
+      via: "email" | "apple" | "invite";
       /** Var personen kom ifrån, se describeSignupSource(). */
       source?: string | null;
     }
@@ -72,7 +72,7 @@ export function renderAdminAlert(alert: AdminAlert): RenderedAdminAlert {
       return {
         title: "🎉 Ny användare",
         body: `${who(alert.email, alert.username)} registrerade sig${
-          alert.via === "apple" ? " med Apple" : ""
+          alert.via === "apple" ? " med Apple" : alert.via === "invite" ? " via företagsinbjudan" : ""
         }.${alert.source ? ` Källa: ${alert.source}` : ""}`,
         url: "/admin/users",
       };

@@ -21,7 +21,11 @@ function destinationForPlan(plan: string): string {
 }
 
 interface RegisterFormProps {
-  selectedPlan?: string; 
+  selectedPlan?: string;
+  /** Förvalt profilläge (från ?mode=business). */
+  initialMode?: "social" | "business";
+  /** Företagsflödet (?type=company): business-läge, sedan företagsguiden. */
+  company?: boolean;
 }
 
 // Schemat byggs per render eftersom felmeddelandena är översatta. zod bakar
@@ -40,7 +44,7 @@ const buildRegisterSchema = (t: Translator) =>
 
 type RegisterFormData = z.infer<ReturnType<typeof buildRegisterSchema>>;
 
-export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProps) {
+export default function RegisterForm({ selectedPlan = "free", initialMode = "social", company = false }: RegisterFormProps) {
   const t = useT();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -59,7 +63,7 @@ export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProp
   } = useForm<RegisterFormData>({
     resolver: zodResolver(buildRegisterSchema(t)),
     defaultValues: {
-      profileMode: "social",
+      profileMode: company ? "business" : initialMode,
     },
   });
 
@@ -73,7 +77,7 @@ export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProp
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, ...(company ? { profileMode: "business", flow: "company" } : {}) }),
       });
 
       const result = await res.json();
@@ -101,7 +105,7 @@ export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProp
 
       // 3. Styr vart användaren hamnar ("Sticky Intent")
       // Bundle -> Order, Premium -> Checkout, Gratis -> Dashboard
-      router.push(destinationForPlan(activePlan));
+      router.push(company ? "/onboarding/company" : destinationForPlan(activePlan));
       
       router.refresh(); // Uppdatera sessionen i klienten
 
@@ -119,7 +123,7 @@ export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProp
         <h6 className="text-xs font-bold tracking-widest text-nordic-highlight uppercase">{t("auth.register.eyebrow")}</h6>
         <h1 className="text-3xl font-bold tracking-tight">{t("auth.register.title")}</h1>
         <p className="text-sm text-nordic-highlight">
-          {t("auth.register.subtitle")}
+          {company ? t("auth.register.companySubtitle") : t("auth.register.subtitle")}
         </p>
         
         {activePlan !== "free" && (
@@ -145,12 +149,14 @@ export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProp
           NEXT_PUBLIC_APPLE_SERVICES_ID saknas. Nya Apple-konton väljer
           användarnamn i onboardingen på dashboarden. */}
       <AppleWebSignInButton
-        callbackUrl={destinationForPlan(activePlan)}
+        callbackUrl={company ? "/onboarding/company" : destinationForPlan(activePlan)}
         variant="continue"
         withDivider
+        flow={company ? "company" : undefined}
       />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {!company && (
         <div className="space-y-3">
           <label className="text-sm font-medium text-nordic-highlight">{t("auth.register.profileType")}</label>
           <div className="grid grid-cols-2 gap-3">
@@ -191,6 +197,7 @@ export default function RegisterForm({ selectedPlan = "free" }: RegisterFormProp
             </button>
           </div>
         </div>
+        )}
 
         <div className="space-y-2">
           <label htmlFor="username" className="block text-sm font-medium text-nordic-highlight">

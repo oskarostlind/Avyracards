@@ -56,9 +56,19 @@ model User {
   // ProfileRevision så att en felaktig ändring går att rulla tillbaka.
   profileVersion Int @default(1)
 
-  // Förberedelse för B2B (arkitektur-backlogg punkt 8). Nullbar: alla konton
-  // är personliga tills en organisation faktiskt införs.
+  // Företagskonton: orgen som äger personens BUSINESS-profil (business-fält,
+  // businessThemeSettings, business-länkar). SOCIAL är alltid personens egen.
+  // Max en org per profil. Se src/lib/org/ och obsidian-specen.
   organizationId String?
+  organization   Organization? @relation("OrgMembers", fields: [organizationId], references: [id], onDelete: SetNull)
+
+  // Hanterad profil: skapad och skött av en org-admin, utan egen inloggning
+  // (passwordHash null, platshållarmejl via managedPlaceholderEmail()).
+  // authorize() i src/auth.ts vägrar alltid sådana konton.
+  isManaged Boolean @default(false)
+
+  // OWNER/ADMIN-roller i organisationer (behöver inte vara medlem själv).
+  orgRoles OrganizationRole[]
 
   // Sign in with Apple: Apple kräver (TN3194) att vi kallar deras
   // revoke-endpoint när användaren raderar sitt konto. Det går bara med ett
@@ -151,6 +161,8 @@ model User {
 
   // Samlarobjekt (limited edition-drops, t.ex. Founders).
   collectibles UserCollectible[]
+
+  @@index([organizationId])
 }
 
 enum ProfileMode {
@@ -169,6 +181,7 @@ enum PremiumSource {
   GIFT // Manuellt given av admin
   TRIAL // Tidsbegränsad test
   APPLE_IAP
+  ORGANIZATION // Ges via en organisations prenumeration/gratisplatser (syncOrgPremium)
 }
 
 model Link {
@@ -208,8 +221,9 @@ model Order {
   stripePaymentIntentId String? @unique
   checkoutSource        String?
 
-  // Förberedelse för B2B: en order kan senare höra till en organisation.
+  // Företagskonton: en order kan höra till en organisation.
   organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   amountTotal    Int
   currency       String  @default("sek")
 
@@ -422,8 +436,11 @@ model ProfileRevision {
   version   Int
   /// Profilfälten som de såg ut före ändringen.
   snapshot  Json
-  /// Vem som orsakade ändringen: "user", "admin" eller "system".
+  /// Vem som orsakade ändringen: "user", "admin", "org" eller "system".
   changedBy String?
+  /// Inloggad användare som gjorde ändringen när den inte var profilens ägare
+  /// (org-admin/plattformsadmin som redigerar "för" en profil). Null = ägaren.
+  editedByUserId String?
   createdAt DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -548,4 +565,79 @@ model UserCollectible {
   @@unique([dropId, serial])
   @@unique([userId, dropId])
   @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// FÖRETAGSKONTON (Organizations)
+// ---------------------------------------------------------------------------
+// En organisation ligger en nivå ovanför profilerna och styr bara
+// BUSINESS-delen av medlemmarnas profiler. All behörighetslogik bor i
+// src/lib/org/access.ts.
+
+enum OrgRole {
+  OWNER
+  ADMIN
+}
+
+model Organization {
+  id                   String    @id @default(cuid())
+  name                 String
+  slug                 String    @unique
+  orgNumber            String?
+  logoUrl              String?
+  website              String?
+  description          String?
+  // CustomThemeSettings som medlemmarna ärver som businessThemeSettings.
+  brandTheme           Json?
+  // Nycklar ur ORG_LOCKABLE_FIELDS (src/lib/org/fields.ts).
+  lockedFields         String[]  @default([])
+  // Bolagsprofilen, t.ex. /u/kundnytt.
+  publicProfileUserId  String?   @unique
+  // Betalda platser.
+  seats                Int       @default(0)
+  // Gratisplatser givna av plattformsadmin.
+  compSeats            Int       @default(0)
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?   @unique
+  subscriptionStatus   String?
+  currentPeriodEnd     DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @default(now()) @updatedAt
+
+  members User[]               @relation("OrgMembers")
+  roles   OrganizationRole[]
+  invites OrganizationInvite[]
+  orders  Order[]
+}
+
+model OrganizationRole {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           OrgRole
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model OrganizationInvite {
+  id              String       @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email           String
+  // Null = vanlig medlem.
+  role            OrgRole?
+  // Satt = mottagaren tar över en befintlig hanterad profil.
+  profileUserId   String?
+  invitedByUserId String?
+  tokenHash       String       @unique
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  createdAt       DateTime     @default(now())
+
+  @@unique([organizationId, email])
+  @@index([expiresAt])
 }

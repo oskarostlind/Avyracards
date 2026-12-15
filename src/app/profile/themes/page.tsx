@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth"; 
+import { getActingProfile } from "@/lib/org/access";
+import { ActingBar } from "@/components/org/acting-bar";
 import { prisma } from "@/lib/prisma";
 import { ThemeEditor } from "@/components/themes/theme-editor";
 import { CustomThemeSettings, defaultSettings } from "@/types/theme";
@@ -7,11 +8,12 @@ import { FOUNDERS_DROP_ID, getDropStatus } from "@/lib/collectibles";
 import { mapCollectibles } from "@/lib/profile-mapper";
 
 export default async function ThemesPage() {
-  const session = await auth();
-  if (!session?.user?.id) redirect("/login");
+  // Profilen som redigeras (egen eller, för org-admin, en medlems).
+  const acting = await getActingProfile();
+  if (!acting) redirect("/login");
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: acting.profileUserId },
     select: { 
       themeSettings: true, 
       businessThemeSettings: true,
@@ -111,10 +113,17 @@ export default async function ThemesPage() {
   };
 
   return (
-    <ThemeEditor 
-      initialSettings={safeSocialSettings} 
-      initialBusinessSettings={safeBusinessSettings} 
-      userData={liveUserData} 
-    />
+    <>
+      <ThemeEditor
+        initialSettings={safeSocialSettings}
+        initialBusinessSettings={safeBusinessSettings}
+        userData={liveUserData}
+        businessLockedBy={
+          acting.lockedFields.includes("theme") ? acting.organization?.name ?? "" : null
+        }
+      />
+      {/* Editorn täcker skärmen — bannern flyter ovanpå. Ingen väljare här. */}
+      {acting.onBehalf && <ActingBar acting={acting} floating showSwitcher={false} />}
+    </>
   );
 }

@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
+import { stripLockedFields } from "@/lib/org/fields";
+import { updateProfileWithRevision } from "@/lib/org/revision";
 import { sanitizeThemeSettings } from "@/lib/feature-access";
 
 export const runtime = "nodejs";
@@ -21,9 +23,10 @@ const settingsSchema = z.object({
 });
 
 export async function PATCH(request: Request) {
-  const session = await auth();
+  // Tema/bio/bilder är profilnivå → profilen som redigeras.
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json({ error: "Ej behörig" }, { status: 401 });
   }
 
@@ -39,10 +42,11 @@ export async function PATCH(request: Request) {
 
   // Teman måste gå genom samma tvätt som /api/themes/save — annars kunde en
   // gratisanvändare spara premium-värden (och ovaliderad CSS) den här vägen.
-  const data = { ...parsed.data };
+  // Orgens låsta fält (t.ex. BUSINESS-temat) ignoreras för medlemmen själv.
+  const data = { ...stripLockedFields(parsed.data, acting.lockedFields).data };
   if (data.themeSettings || data.businessThemeSettings) {
     const me = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: acting.profileUserId },
       select: { isPremium: true, role: true, collectibles: { select: { dropId: true } } },
     });
     const access = {
@@ -59,8 +63,9 @@ export async function PATCH(request: Request) {
     }
   }
 
-  const user = await prisma.user.update({
-    where: { id: session.user.id },
+  // onBehalf: revision + ändring i samma transaktion.
+  const user = await updateProfileWithRevision(acting, (db) => db.user.update({
+    where: { id: acting.profileUserId },
     data,
     // Skicka aldrig tillbaka hela user-raden (passwordHash, tokens m.m.).
     select: {
@@ -73,7 +78,7 @@ export async function PATCH(request: Request) {
       avatarUrl: true,
       backgroundUrl: true,
     },
-  });
+  }));
 
   return NextResponse.json({ user });
 }

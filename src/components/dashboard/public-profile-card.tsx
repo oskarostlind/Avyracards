@@ -15,13 +15,15 @@ type PublicProfileCardProps = {
   className?: string;
   /** Öppnar förhandsvisningen (Dela-fliken). */
   onPreview?: () => void;
+  /** Wallet-passet är kontonivå: dölj när en org-admin redigerar någon annans profil. */
+  hideWallet?: boolean;
 };
 
 /**
  * Dela-fliken: publik länk, kopiera, systemdelning, QR-kod, öppna profil,
  * förhandsvisning och Wallet-pass.
  */
-export function PublicProfileCard({ username, userId, className = "", onPreview }: PublicProfileCardProps) {
+export function PublicProfileCard({ username, userId, className = "", onPreview, hideWallet = false }: PublicProfileCardProps) {
   // Kopiera/dela/Wallet bor i useProfileShare — delas med onboarding-guiden.
   const t = useT();
   const { isApp, publicPath, fullUrl, displayUrl, copied, copyLink, canShare, share, walletKinds, walletLoading, openWallet } =
@@ -107,10 +109,12 @@ export function PublicProfileCard({ username, userId, className = "", onPreview 
       </section>
 
       {/* Plånböcker */}
-      <section className="space-y-3 rounded-3xl border border-white/10 bg-slate-900/50 p-4">
-        <h2 className="text-[13px] font-semibold text-slate-300">{t("dashboard.share.walletTitle")}</h2>
-        <WalletButtons kinds={walletKinds} loading={walletLoading} onOpen={(kind) => void openWallet(kind)} />
-      </section>
+      {!hideWallet && (
+        <section className="space-y-3 rounded-3xl border border-white/10 bg-slate-900/50 p-4">
+          <h2 className="text-[13px] font-semibold text-slate-300">{t("dashboard.share.walletTitle")}</h2>
+          <WalletButtons kinds={walletKinds} loading={walletLoading} onOpen={(kind) => void openWallet(kind)} />
+        </section>
+      )}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { DisplayName } from "@/components/theme-effects/display-name";
 import { Save } from "lucide-react";
 import { getBodyFontStyle, getHeadingFontStyle } from "@/lib/theme/fonts";
 import { getCardSurfaceStyle } from "@/lib/theme/card-surface";
+import { useT } from "@/i18n/client";
 import "@/styles/profile-fonts.css";
 
 interface BusinessProfileProps {
@@ -37,7 +38,8 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
   const showBranding = !user.isPremium || !settings.hideBranding;
   const hasCustomTheme = user.businessThemeSettings && Object.keys(user.businessThemeSettings).length > 0;
 
-  const { image, displayName, headline, companyName, location, jobTitle, actions, links } = data;
+  const t = useT();
+  const { image, displayName, headline, companyName, location, jobTitle, actions, links, worksAt } = data;
 
   const pageStyle: React.CSSProperties = hasCustomTheme ? {
     ...getBodyFontStyle(settings.font),
@@ -150,6 +152,15 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
                       {jobTitle && <span className="flex items-center gap-1"><SocialIcon fallbackIcon="job" size={14}/> {jobTitle}</span>}
                       {companyName && <span>@ {companyName}</span>}
                    </div>
+                   {worksAt && (
+                      <a
+                        href={`/u/${worksAt.username}`}
+                        data-testid="works-at"
+                        className={`inline-block pt-1 text-xs underline-offset-2 hover:underline ${!hasCustomTheme ? tokens.textMuted : 'opacity-80'}`}
+                      >
+                        {t("org.public.worksAt", { org: worksAt.orgName })}
+                      </a>
+                   )}
                    {location && (
                       <div className="text-xs opacity-70 flex items-center gap-1 pt-1">
                           <SocialIcon fallbackIcon="location" size={12}/> {location}

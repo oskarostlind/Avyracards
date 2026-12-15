@@ -1,6 +1,6 @@
 "use client";
 
-import type { User, Link } from "@prisma/client";
+import type { DashboardUser } from "@/lib/data-access";
 import { SocialProfileForm } from "@/components/dashboard/social/social-profile-form";
 import { PublicProfileCard } from "@/components/dashboard/public-profile-card";
 import { LinksWorkspace } from "@/components/dashboard/links-workspace";
@@ -8,17 +8,18 @@ import type { LinkItem } from "@/components/links-list";
 import type { DashboardTab } from "@/components/dashboard/dashboard-shell";
 
 type SocialViewProps = {
-  user: User & { links: Link[] };
+  user: DashboardUser;
   tab: DashboardTab;
   onDirtyChange: (dirty: boolean) => void;
   onPreview: () => void;
+  hideWallet?: boolean;
 };
 
 /**
  * Social-läget uppdelat på flikarna. Alla tre hålls monterade (dolda med
  * `hidden`) så att osparad inmatning i Profil inte försvinner vid flikbyte.
  */
-export function SocialView({ user, tab, onDirtyChange, onPreview }: SocialViewProps) {
+export function SocialView({ user, tab, onDirtyChange, onPreview, hideWallet = false }: SocialViewProps) {
   // SOCIAL, eller saknar mode (äldre data)
   const socialLinks = user.links.filter((l) => l.mode === "SOCIAL" || !l.mode);
 
@@ -46,7 +47,7 @@ export function SocialView({ user, tab, onDirtyChange, onPreview }: SocialViewPr
         <SocialProfileForm user={user} onDirtyChange={onDirtyChange} />
       </div>
       <div role="tabpanel" id="panel-share" aria-labelledby="tab-share" hidden={tab !== "share"}>
-        <PublicProfileCard username={user.username!} userId={user.id} onPreview={onPreview} />
+        <PublicProfileCard username={user.username!} userId={user.id} onPreview={onPreview} hideWallet={hideWallet} />
       </div>
     </>
   );

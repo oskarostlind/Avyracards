@@ -22,7 +22,12 @@ export type RoleKey =
   | "themesFree"
   | "themesPremium"
   | "claim"
-  | "onboarding";
+  | "onboarding"
+  | "orgAdmin"
+  | "orgMember"
+  | "orgBizOwner"
+  | "orgBizMember"
+  | "orgBizColleague";
 
 /** Roller som loggas in i auth.setup och får en sparad storageState. */
 export const LOGIN_ROLES: RoleKey[] = [
@@ -34,7 +39,40 @@ export const LOGIN_ROLES: RoleKey[] = [
   "themesPremium",
   "claim",
   "onboarding",
+  "orgAdmin",
+  "orgMember",
+  // org-billing.spec: betalning, kort och offboarding.
+  "orgBizOwner",
+  "orgBizMember",
+  "orgBizColleague",
 ];
+
+/**
+ * org-onboarding.spec registrerar nya konton i flödet. De får mejl på den här
+ * domänen och företag med slug "e2e-org-flow-*" — båda raderas av seeden.
+ */
+export const E2E_FLOW_EMAIL_DOMAIN = "e2e-flow.test";
+
+/**
+ * Organisationen som org-billing.spec bygger upp direkt i databasen (raderas
+ * av seeden via slug-prefixet "e2e-org-"). Korten har koder E2EB<M|D><n>.
+ */
+export function e2eBizOrgFor(variant: Variant) {
+  const suffix = variant === "mobil" ? "M" : "D";
+  return {
+    name: `E2E Biz ${variant}`,
+    slug: `e2e-org-biz-${variant}`,
+    orderId: `e2e-order-biz-${variant}`,
+    cardPrefix: `E2EB${suffix}`,
+    managedUsername: `e2e_managed_biz_${variant}`,
+    companyUsername: `e2e_managed_bizco_${variant}`,
+  };
+}
+
+/** Organisationen som organizations.spec skapar (raderas av seeden). */
+export function e2eOrgFor(variant: Variant) {
+  return { name: `E2E Org ${variant}`, slug: `e2e-org-${variant}`, managedUsername: `e2e_managed_${variant}` };
+}
 
 export type SeedUser = {
   key: string;

@@ -5,7 +5,6 @@ import { Check, Sparkles, LayoutDashboard, Package, MapPin, Clock, Loader2 } fro
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useT, useLocaleTag } from "@/i18n/client";
-import type { Translator } from "@/i18n";
 
 interface OrderDetails {
   id: string;

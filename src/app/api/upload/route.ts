@@ -1,6 +1,6 @@
 import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
 
 export const runtime = "nodejs";
 
@@ -24,9 +24,10 @@ function getImageContentType(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const session = await auth();
+  // Profilbilder hör till profilen som redigeras (kan vara en org-medlems).
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json({ error: "Du måste vara inloggad för att ladda upp bilder." }, { status: 401 });
   }
 
@@ -39,7 +40,7 @@ export async function POST(request: Request) {
 
   const safeFilename = sanitizeFilename(filename);
   // User ID in the path prevents users from overwriting each other's uploads.
-  const path = `avatars/${session.user.id}-${safeFilename}`;
+  const path = `avatars/${acting.profileUserId}-${safeFilename}`;
   const contentType = getImageContentType(request);
 
   try {

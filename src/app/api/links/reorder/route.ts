@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -11,13 +11,13 @@ const reorderSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const session = await auth();
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json({ error: "Ej behörig" }, { status: 401 });
   }
 
-  const userId = session.user.id;
+  const userId = acting.profileUserId;
 
   const body = await req.json();
   const parsed = reorderSchema.safeParse(body);

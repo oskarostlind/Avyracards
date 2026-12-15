@@ -1,4 +1,5 @@
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
+import { ActingBar } from "@/components/org/acting-bar";
 import { redirect } from "next/navigation";
 import { format, subDays, formatDistanceToNow, startOfDay, endOfDay } from "date-fns";
 import { sv, enGB } from "date-fns/locale";
@@ -21,11 +22,12 @@ export default async function AnalyticsPage({
   const { locale, t } = getI18n();
   const dateLocale = locale === "en" ? enGB : sv;
 
-  const session = await auth();
-  if (!session?.user) return redirect("/login");
+  // Statistiken följer profilen som redigeras (org-admin kan se en medlems).
+  const acting = await getActingProfile();
+  if (!acting) return redirect("/login");
 
   const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: acting.profileUserId },
     select: { isPremium: true, username: true },
   });
 
@@ -40,7 +42,7 @@ export default async function AnalyticsPage({
 
   const events = await prisma.analyticsEvent.findMany({
     where: {
-      profileOwnerId: session.user.id,
+      profileOwnerId: acting.profileUserId,
       createdAt: { 
           gte: startDate,
           lte: endDate 
@@ -175,6 +177,11 @@ export default async function AnalyticsPage({
         <div className="fixed bottom-0 right-0 w-[500px] h-[500px] bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
 
         <div className="relative z-10 mx-auto max-w-5xl p-4 sm:p-6 py-8">
+          {acting.onBehalf && (
+            <div className="mb-6">
+              <ActingBar acting={acting} showSwitcher={false} />
+            </div>
+          )}
             <div className="mb-8 flex items-center justify-between">
                 <div>
                 <h1 className="text-2xl font-bold text-slate-100">{t("analytics.title")}</h1>

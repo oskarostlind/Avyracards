@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { User, Link as PrismaLink } from "@prisma/client";
+import type { DashboardUser } from "@/lib/data-access";
 import NextLink from "next/link";
 import { FounderBadge } from "@/components/collectibles/founder-badge";
 import { mapCollectibles } from "@/lib/profile-mapper";
@@ -38,7 +38,7 @@ export type DashboardTab = "links" | "profile" | "share";
 const TABS: DashboardTab[] = ["links", "profile", "share"];
 
 type DashboardShellProps = {
-  user: User & { links: PrismaLink[] } & {
+  user: DashboardUser & {
     hasSeenOnboarding: boolean;
     hasOrderedCard?: boolean;
     // Nytt Apple-konto med auto-genererat username (email-prefix/relay-alias)
@@ -46,6 +46,16 @@ type DashboardShellProps = {
     needsUsernameSetup?: boolean;
   };
   prices: { standard: string; bundle: string };
+  /** Företagskonton: vem som redigerar och vad orgen låst (se src/lib/org). */
+  org?: DashboardOrgContext;
+};
+
+export type DashboardOrgContext = {
+  /** Org-admin/plattformsadmin redigerar någon annans profil. */
+  onBehalf: boolean;
+  /** Låsta fält för den här redigeringen (tom = allt får ändras). */
+  lockedFields: string[];
+  orgName: string | null;
 };
 
 function getEmailProviderLink(email: string) {
@@ -70,7 +80,10 @@ export function DashboardShell(props: DashboardShellProps) {
  * profilformulär först och länkarna sist. Nu tre flikar — Länkar (det man
  * gör oftast) · Profil · Dela — med samma funktioner som förut.
  */
-function DashboardShellInner({ user, prices }: DashboardShellProps) {
+function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
+  // Kontonivå (mejlverifiering, kortköp, push, onboarding) hör till den
+  // inloggade personen — inte till profilen en org-admin redigerar.
+  const onBehalf = org?.onBehalf ?? false;
   const t = useT();
   const router = useRouter();
   const toast = useDashboardToast();
@@ -212,10 +225,10 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
 
   return (
     <div className="space-y-4">
-      <PushManager />
+      {!onBehalf && <PushManager />}
 
       {/* Verifierings-banner */}
-      {!user.emailVerified && (
+      {!onBehalf && !user.emailVerified && (
         <div className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-blue-500/20 bg-blue-500/10 p-4 animate-in fade-in slide-in-from-top-2 sm:flex-row sm:items-center sm:p-5">
           <div className="flex gap-3">
             <div className="h-fit rounded-xl bg-blue-500/20 p-2.5">
@@ -263,7 +276,7 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
       <GettingStartedCard userId={user.id} user={gettingStartedUser} mode={viewMode} onSelectTab={jumpToTab} />
 
       {/* Upsell (visas bara om kort saknas) */}
-      {!user.hasOrderedCard && <OrderCardWidget isPremium={user.isPremium} prices={prices} />}
+      {!onBehalf && !user.hasOrderedCard && <OrderCardWidget isPremium={user.isPremium} prices={prices} />}
 
       {/* Rubrik + läge */}
       <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-end sm:justify-between">
@@ -350,15 +363,23 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
 
       <div className="pb-6">
         {viewMode === "BUSINESS" ? (
-          <BusinessView user={user} tab={tab} onDirtyChange={onDirtyChange} onPreview={() => setIsPreviewOpen(true)} />
+          <BusinessView
+            user={user}
+            tab={tab}
+            onDirtyChange={onDirtyChange}
+            onPreview={() => setIsPreviewOpen(true)}
+            lockedFields={org?.lockedFields ?? []}
+            orgName={org?.orgName ?? null}
+            hideWallet={onBehalf}
+          />
         ) : (
-          <SocialView user={user} tab={tab} onDirtyChange={onDirtyChange} onPreview={() => setIsPreviewOpen(true)} />
+          <SocialView user={user} tab={tab} onDirtyChange={onDirtyChange} onPreview={() => setIsPreviewOpen(true)} hideWallet={onBehalf} />
         )}
       </div>
 
       <ProfilePreviewModal isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} username={user.username || ""} mode={viewMode} />
 
-      <OnboardingModal
+      {!onBehalf && <OnboardingModal
         user={{
           id: user.id,
           name: user.name,
@@ -372,7 +393,7 @@ function DashboardShellInner({ user, prices }: DashboardShellProps) {
           linkCount: countLinksForMode(user.links, activeMode),
           themeSettings: onboardingThemeSettings,
         }}
-      />
+      />}
     </div>
   );
 }

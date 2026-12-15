@@ -7,6 +7,7 @@ import Stripe from "stripe";
 import { fulfillPhysicalCardOrder, type PhysicalOrderItemInput } from "@/lib/stripe-order-fulfillment";
 import { sendSystemNotification } from "@/lib/notifications";
 import { notifyAdmins } from "@/lib/admin-alerts";
+import { handleOrgStripeEvent } from "@/lib/org/billing";
 
 export async function POST(req: Request) {
   const body = await req.text();
@@ -24,6 +25,14 @@ export async function POST(req: Request) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error(`Webhook verification failed: ${message}`);
     return new NextResponse(`Webhook Error: ${message}`, { status: 400 });
+  }
+
+  // Företagskonton routas FÖRST, på metadata (type "org_seats") eller på
+  // orgens sparade stripeSubscriptionId. Hör händelsen till en org hanteras
+  // den där och inget nedan körs — grenarna för privat premium och kortorder
+  // är oförändrade för allt annat.
+  if (await handleOrgStripeEvent(event)) {
+    return new NextResponse(null, { status: 200 });
   }
 
   if (event.type === "checkout.session.completed") {
@@ -113,6 +122,9 @@ export async function POST(req: Request) {
           checkoutSource: "web",
           stripeSessionId: session.id,
           locale: session.metadata?.locale ?? null,
+          // Kortköp från org-dashboarden (/order?org=…); behörigheten
+          // kontrollerades när kassan skapades.
+          organizationId: session.metadata?.organizationId || null,
           premiumOption:
             premiumOption === "1mo" || premiumOption === "6mo"
               ? premiumOption
@@ -164,6 +176,7 @@ export async function POST(req: Request) {
         checkoutSource: "ios",
         stripePaymentIntentId: paymentIntent.id,
         locale: paymentIntent.metadata.locale ?? null,
+        organizationId: paymentIntent.metadata.organizationId || null,
         premiumOption: premiumOption ?? "none",
         items: parsedItems,
         shipping: {

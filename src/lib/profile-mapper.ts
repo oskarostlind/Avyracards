@@ -58,6 +58,29 @@ export interface MappedProfileData {
 
   /** Ägda samlarobjekt (Founders m.fl.) — badge + upplåsta samlarramar. */
   collectibles?: ProfileCollectible[];
+
+  /**
+   * Företagskonton: "Jobbar på {org}" med länk till bolagsprofilen. Bara i
+   * BUSINESS-läge, bara när orgen har en bolagsprofil och aldrig på
+   * bolagsprofilen själv. null annars.
+   */
+  worksAt?: { orgName: string; username: string } | null;
+}
+
+/**
+ * Indata för worksAt: `user.organization` med bolagsprofilens användarnamn
+ * (sidan slår upp det — Organization har ingen relation till den).
+ */
+export type WorksAtSource = {
+  name: string;
+  publicProfileUserId: string | null;
+  publicProfileUsername?: string | null;
+} | null | undefined;
+
+export function resolveWorksAt(userId: string | undefined, org: WorksAtSource, mode: ThemeMode): MappedProfileData["worksAt"] {
+  if (mode !== "BUSINESS" || !org?.publicProfileUserId || !org.publicProfileUsername) return null;
+  if (org.publicProfileUserId === userId) return null;
+  return { orgName: org.name, username: org.publicProfileUsername };
 }
 
 /**
@@ -209,5 +232,6 @@ export function getProfileData(user: any, mode: ThemeMode): MappedProfileData {
     links,
     showSaveContact,
     collectibles: mapCollectibles(user.collectibles),
+    worksAt: resolveWorksAt(user.id, user.organization, mode),
   };
 }

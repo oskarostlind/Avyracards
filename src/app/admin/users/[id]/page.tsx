@@ -80,8 +80,9 @@ export default async function AdminUserDetailPage({
                <ExternalLink size={14} /> {t("admin.user.visitProfile")}
              </a>
 
-             {/* IMPERSONATE ACTION (NYTT) */}
-             <form action={async () => {
+             {/* IMPERSONATE ACTION (NYTT) — inte för hanterade profiler (företagskonton):
+                 de kan inte logga in och redigeras via organisationen i stället. */}
+             {!user.isManaged && <form action={async () => {
                 "use server";
                 await impersonateUser(user.id);
              }}>
@@ -92,7 +93,7 @@ export default async function AdminUserDetailPage({
                >
                  <VenetianMask size={16} /> {t("admin.user.impersonate")}
                </button>
-             </form>
+             </form>}
 
              {/* PREMIUM ACTION */}
              <form action={async () => {

@@ -34,6 +34,9 @@ const appleAuthSchema = z.object({
   // Måste vara exakt samma redirect URI som webbklienten gav Apple, annars
   // vägrar Apple växla authorizationCode mot refresh token.
   redirectUri: z.string().url().optional().nullable(),
+  // "company": nytt konto från företagsflödet (/register?type=company).
+  // Påverkar bara konton som skapas här, aldrig befintliga.
+  flow: z.enum(["company"]).optional().nullable(),
 });
 
 function sha256Hex(value: string): string {
@@ -167,6 +170,7 @@ export async function POST(req: Request) {
       appleId,
       email: resolvedEmail,
       name: displayName || null,
+      flow: parsed.data.flow ?? null,
     });
 
     if (appleRefreshToken) {

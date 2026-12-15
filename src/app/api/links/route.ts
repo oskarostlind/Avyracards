@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { auth } from "@/auth";
+import { getActingProfile } from "@/lib/org/access";
 import { prisma } from "@/lib/prisma";
 import { ProfileMode } from "@prisma/client"; // VIKTIGT: Importerar Enumen
 import { getT } from "@/i18n/server";
@@ -12,14 +12,16 @@ export const runtime = "nodejs";
  * GET /api/links?mode=SOCIAL|BUSINESS
  */
 export async function GET(req: Request) {
-  const session = await auth();
+  // Profilen som redigeras (egen eller, för org-admin, en medlems).
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json(
       { error: getT()("api.notLoggedIn") },
       { status: 401 }
     );
   }
+  const profileUserId = acting.profileUserId;
 
   const { searchParams } = new URL(req.url);
   const modeParam = searchParams.get("mode");
@@ -30,7 +32,7 @@ export async function GET(req: Request) {
 
   const links = await prisma.link.findMany({
     where: {
-      userId: session.user.id,
+      userId: profileUserId,
       mode: mode
     },
     orderBy: { order: "asc" },
@@ -53,14 +55,16 @@ export async function GET(req: Request) {
  * POST /api/links
  */
 export async function POST(req: Request) {
-  const session = await auth();
+  // Profilen som redigeras (egen eller, för org-admin, en medlems).
+  const acting = await getActingProfile();
 
-  if (!session?.user?.id) {
+  if (!acting) {
     return NextResponse.json(
       { error: getT()("api.notLoggedIn") },
       { status: 401 }
     );
   }
+  const profileUserId = acting.profileUserId;
 
   let body: any;
   try {
@@ -103,7 +107,7 @@ export async function POST(req: Request) {
   // Premium-gating görs här, inte bara i UI: ett direktanrop mot API:t ska
   // inte kunna sätta customColor på ett gratiskonto. (Se src/lib/feature-access.ts)
   const account = await prisma.user.findUnique({
-    where: { id: session.user.id },
+    where: { id: profileUserId },
     select: { isPremium: true, role: true },
   });
 
@@ -115,14 +119,14 @@ export async function POST(req: Request) {
   try {
     const count = await prisma.link.count({
       where: {
-        userId: session.user.id,
+        userId: profileUserId,
         mode: mode
       },
     });
 
     const created = await prisma.link.create({
       data: {
-        userId: session.user.id,
+        userId: profileUserId,
         title: label,
         url,
         order: count,
