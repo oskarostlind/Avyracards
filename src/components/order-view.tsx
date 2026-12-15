@@ -63,7 +63,7 @@ export default function OrderViewWrapper(props: OrderViewProps) {
   );
 }
 
-function OrderViewContent({ standardVariants, metalVariants, bundleVariant, isPremium, isLoggedIn, profileData, profileSettings, premiumMonthlyOre }: OrderViewProps) {
+function OrderViewContent({ standardVariants, metalVariants, bundleVariant: _bundleVariant, isPremium, isLoggedIn, profileData, profileSettings, premiumMonthlyOre }: OrderViewProps) {
   const t = useT();
   /** Prisrad med rätt valutasuffix för valt språk ("299 kr" / "299 SEK"). */
   const price = (amount: number | string) => t("order.price", { amount: String(amount) });
