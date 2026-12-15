@@ -11,6 +11,7 @@ import { SplashScreenManager } from "@/components/splash-screen-manager";
 import { PushDeepLink } from "@/components/push-deep-link";
 import { UniversalLinkHandler } from "@/components/universal-link-handler";
 import { AndroidShell } from "@/components/android-shell";
+import { SignupSourceCapture } from "@/components/analytics/signup-source-capture";
 import { IosNativeDebugPanel } from "@/components/debug/ios-native-debug-panel";
 import { LocaleProvider } from "@/i18n/client";
 import { getI18n } from "@/i18n/server";
@@ -98,6 +99,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 till länkens mål när iOS öppnar appen i stället för Safari. */}
             <UniversalLinkHandler />
             <AndroidShell />
+            {/* Var besökaren kom ifrån — sparas på kontot vid registrering. */}
+            <SignupSourceCapture />
             {/* pb = bottenmenyns höjd på mobil (0 annars). Ligger på omslaget och
                 inte på <main> så att även sidfoten hamnar ovanför menyn. */}
             <div className="flex min-h-screen flex-col pb-[var(--bottom-nav-h)] print:min-h-0 print:block print:pb-0">

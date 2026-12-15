@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { notifyAdmins } from "@/lib/admin-alerts";
 import { grantSignupCollectibles } from "@/lib/collectibles";
+import { readSignupSourceData } from "@/lib/signup-source-server";
+import { describeSignupSource } from "@/lib/signup-source";
 
 function slugifyUsername(value: string): string {
   const base = value
@@ -43,8 +45,11 @@ export async function createUserFromApple(params: {
 }): Promise<{ id: string; email: string; username: string }> {
   const username = await createUniqueUsername(params.email.split("@")[0] ?? params.appleId);
 
+  const signupSource = readSignupSourceData();
+
   const user = await prisma.user.create({
     data: {
+      ...signupSource,
       email: params.email.toLowerCase(),
       username,
       name: params.name ?? username,
@@ -67,6 +72,7 @@ export async function createUserFromApple(params: {
     email: user.email,
     username: user.username,
     via: "apple",
+    source: describeSignupSource(signupSource),
   });
 
   return user;

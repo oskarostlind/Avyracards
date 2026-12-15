@@ -10,6 +10,7 @@ import {
   Link as LinkIcon 
 } from "lucide-react";
 import { getT } from "@/i18n/server";
+import { describeSignupSource } from "@/lib/signup-source";
 
 export const metadata = {
   title: "Admin | Users",
@@ -72,6 +73,7 @@ export default async function AdminUsersPage({
                   <th className="px-6 py-3 font-medium">{t("admin.users.email")}</th>
                   <th className="px-6 py-3 font-medium">{t("admin.status")}</th>
                   <th className="px-6 py-3 font-medium text-center">{t("admin.users.stats")}</th>
+                  <th className="px-6 py-3 font-medium">Källa</th>
                   <th className="px-6 py-3 font-medium text-right">Reg. Datum</th>
                 </tr>
               </thead>
@@ -115,6 +117,12 @@ export default async function AdminUsersPage({
                           <CreditCard size={12} /> {user._count.cards}
                         </span>
                       </div>
+                    </td>
+                    <td
+                      className="px-6 py-4 max-w-[220px] truncate text-xs text-nordic-highlight"
+                      title={describeSignupSource(user) ?? undefined}
+                    >
+                      {describeSignupSource(user) ?? "–"}
                     </td>
                     <td className="px-6 py-4 text-right text-nordic-highlight font-mono text-xs">
                       {new Date(user.createdAt).toLocaleDateString("sv-SE")}

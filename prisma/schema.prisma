@@ -61,6 +61,15 @@ model User {
   // refresh token, som vi bara får en gång — vid första inloggningen.
   appleRefreshToken String?
 
+  // Var användaren kom ifrån när kontot skapades (first touch, se
+  // src/lib/signup-source.ts). Null för konton skapade före 2026-12-15.
+  signupReferrer    String? // extern referrer, t.ex. "google.com" eller "instagram.com/p/…"
+  signupLandingPath String? // första sidan på avyracards.se, t.ex. "/u/nora"
+  signupUtmSource   String?
+  signupUtmMedium   String?
+  signupUtmCampaign String?
+  signupPlatform    String? // "web" | "ios" | "android"
+
   // Moderering (Guideline 1.2). Apple kräver att vi kan "eject" en användare
   // som publicerar stötande innehåll. En avstängd profil returnerar 404
   // publikt men kontot finns kvar så att ägaren kan överklaga.

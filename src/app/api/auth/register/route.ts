@@ -8,6 +8,8 @@ import { getLocale, getT } from "@/i18n/server";
 import type { Translator } from "@/i18n";
 import { grantSignupCollectibles } from "@/lib/collectibles";
 import { notifyAdmins } from "@/lib/admin-alerts";
+import { readSignupSourceData } from "@/lib/signup-source-server";
+import { describeSignupSource } from "@/lib/signup-source";
 
 export const runtime = "nodejs";
 
@@ -100,6 +102,9 @@ export async function POST(req: Request) {
     // Om användaren kommer från ett betalt köp (stripeSessionId finns), litar vi på e-posten.
     const isVerifiedByPurchase = !!stripeSessionId;
 
+    // Var personen kom ifrån (first touch, sessionscookie).
+    const signupSource = readSignupSourceData();
+
     // 1. Skapa användaren
     const user = await prisma.user.create({
       data: {
@@ -109,6 +114,7 @@ export async function POST(req: Request) {
         verificationToken: isVerifiedByPurchase ? null : verificationToken,
         emailVerified: isVerifiedByPurchase ? new Date() : null,
         profileMode: prismaProfileMode,
+        ...signupSource,
       },
     });
 
@@ -146,6 +152,7 @@ export async function POST(req: Request) {
       email: user.email,
       username: user.username,
       via: "email",
+      source: describeSignupSource(signupSource),
     });
 
     return NextResponse.json({ ok: true }, { status: 201 });
