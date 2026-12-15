@@ -321,6 +321,29 @@ describe("sendSystemNotification", () => {
     expect(premium?.html).toContain("<!DOCTYPE html>");
     expect(shipped?.html).toContain("<!DOCTYPE html>");
   });
+
+  it("skickar på mottagarens språk, och svenska utan språk", () => {
+    const base = {
+      to: "a@b.se",
+      orderId: "cmxyz1234abcdefgh",
+      quantity: 1,
+      amountTotal: 49900,
+      currency: "sek",
+    };
+    const types = [
+      { type: "premium_activated" as const, to: "a@b.se", source: "stripe" as const },
+      { type: "card_order_confirmed" as const, ...base },
+      { type: "card_order_shipped" as const, ...base },
+    ];
+
+    for (const notification of types) {
+      const sv = renderNotification(notification);
+      const en = renderNotification({ ...notification, locale: "en" });
+      expect(sv?.html, notification.type).toContain('lang="sv"');
+      expect(en?.html, notification.type).toContain('lang="en"');
+      expect(en?.subject, notification.type).not.toBe(sv?.subject);
+    }
+  });
 });
 
 describe("utskick via Resend", () => {

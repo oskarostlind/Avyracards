@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { createTranslator, type MessageTree } from "@/i18n/translate";
 import { sv } from "@/i18n/messages/sv";
 import { en } from "@/i18n/messages/en";
-import { resolveLocaleFromAcceptLanguage, isLocale, defaultLocale } from "@/i18n/config";
+import {
+  resolveLocaleFromAcceptLanguage,
+  resolveLocaleFromTags,
+  unsupportedPrimaryLanguage,
+  toLocale,
+  isLocale,
+  defaultLocale,
+} from "@/i18n/config";
 
 /** Plattar ut trädet till dot-path-nycklar. Plural ({one,other}) räknas som EN nyckel. */
 function flatten(tree: Record<string, unknown>, prefix = ""): string[] {
@@ -101,8 +108,35 @@ describe("språkdetektering", () => {
     expect(resolveLocaleFromAcceptLanguage("sv-SE,sv;q=0.9")).toBe("sv");
   });
 
-  it("faller tillbaka på svenska för okända språk", () => {
-    expect(resolveLocaleFromAcceptLanguage("de-DE,de;q=0.9")).toBe(defaultLocale);
+  it("okända språk ger engelska, inget språk alls ger svenska", () => {
+    expect(resolveLocaleFromAcceptLanguage("de-DE,de;q=0.9")).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("es-ES")).toBe("en");
     expect(resolveLocaleFromAcceptLanguage(null)).toBe(defaultLocale);
+    expect(resolveLocaleFromAcceptLanguage("")).toBe(defaultLocale);
+    expect(resolveLocaleFromAcceptLanguage("*")).toBe(defaultLocale);
+  });
+
+  it("väljer sv/en även när de står längre ned i listan", () => {
+    expect(resolveLocaleFromAcceptLanguage("de-DE,de;q=0.9,sv;q=0.5")).toBe("sv");
+    expect(resolveLocaleFromAcceptLanguage("fr;q=0.9,en;q=0.4")).toBe("en");
+    expect(resolveLocaleFromAcceptLanguage("sv;q=0,de")).toBe("en");
+  });
+
+  it("resolveLocaleFromTags fungerar med navigator.languages", () => {
+    expect(resolveLocaleFromTags(["sv-SE", "en-US"])).toBe("sv");
+    expect(resolveLocaleFromTags(["ja-JP"])).toBe("en");
+    expect(resolveLocaleFromTags([])).toBe(defaultLocale);
+  });
+
+  it("unsupportedPrimaryLanguage loggar bara när vi föll tillbaka", () => {
+    expect(unsupportedPrimaryLanguage("de-DE,de;q=0.9")).toBe("de");
+    expect(unsupportedPrimaryLanguage("de-DE,en;q=0.5")).toBeNull();
+    expect(unsupportedPrimaryLanguage(null)).toBeNull();
+  });
+
+  it("toLocale normaliserar okända värden", () => {
+    expect(toLocale("en")).toBe("en");
+    expect(toLocale("de")).toBe(defaultLocale);
+    expect(toLocale(null, "en")).toBe("en");
   });
 });

@@ -1,4 +1,5 @@
 import { sendMailSafe } from "@/lib/mailer";
+import type { Locale } from "@/i18n/config";
 import {
   renderCardOrderConfirmed,
   renderCardOrderShipped,
@@ -24,6 +25,8 @@ export type SystemNotification =
       type: "premium_activated";
       to: string | null | undefined;
       name?: string | null;
+      /** Mottagarens språk (konto eller order). Saknas → svenska. */
+      locale?: Locale | null;
       source: PremiumActivationSource;
       expiresAt?: Date | null;
     }
@@ -31,6 +34,8 @@ export type SystemNotification =
       type: "card_order_confirmed";
       to: string | null | undefined;
       name?: string | null;
+      /** Mottagarens språk (konto eller order). Saknas → svenska. */
+      locale?: Locale | null;
       orderId: string;
       quantity: number;
       amountTotal: number;
@@ -44,6 +49,8 @@ export type SystemNotification =
       type: "card_order_shipped";
       to: string | null | undefined;
       name?: string | null;
+      /** Mottagarens språk (konto eller order). Saknas → svenska. */
+      locale?: Locale | null;
       orderId: string;
       quantity: number;
       shippingCity?: string | null;
@@ -68,12 +75,14 @@ export function renderNotification(
   switch (notification.type) {
     case "premium_activated":
       return renderPremiumActivated({
+        locale: notification.locale ?? undefined,
         name: notification.name,
         source: notification.source,
         expiresAt: notification.expiresAt ?? null,
       });
     case "card_order_confirmed":
       return renderCardOrderConfirmed({
+        locale: notification.locale ?? undefined,
         name: notification.name,
         orderId: notification.orderId,
         quantity: notification.quantity,
@@ -84,6 +93,7 @@ export function renderNotification(
       });
     case "card_order_shipped":
       return renderCardOrderShipped({
+        locale: notification.locale ?? undefined,
         name: notification.name,
         orderId: notification.orderId,
         quantity: notification.quantity,

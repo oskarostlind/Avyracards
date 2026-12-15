@@ -5,6 +5,7 @@ import { randomUUID } from "crypto";
 import { sendVerificationEmail } from "@/lib/email";
 import { z } from "zod";
 import { getLocale, getT } from "@/i18n/server";
+import { unsupportedPrimaryLanguage } from "@/i18n/config";
 import type { Translator } from "@/i18n";
 import { grantSignupCollectibles } from "@/lib/collectibles";
 import { notifyAdmins } from "@/lib/admin-alerts";
@@ -109,8 +110,16 @@ export async function POST(req: Request) {
         verificationToken: isVerifiedByPurchase ? null : verificationToken,
         emailVerified: isVerifiedByPurchase ? new Date() : null,
         profileMode: prismaProfileMode,
+        // Språket sidan visades på — styr alla mejl och notiser framåt.
+        locale: getLocale(),
       },
     });
+
+    // Vilka språk ber besökare om som vi inte har? Underlag för nästa översättning.
+    const missingLanguage = unsupportedPrimaryLanguage(req.headers.get("accept-language"));
+    if (missingLanguage) {
+      console.log(JSON.stringify({ type: "i18n_unsupported_language", where: "register", language: missingLanguage }));
+    }
 
     // 2. Skicka mail (ENDAST om INTE verifierad via köp)
     if (!isVerifiedByPurchase) {

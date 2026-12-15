@@ -43,8 +43,28 @@ export function getMailerConfig(): MailerConfig | null {
   };
 }
 
+/**
+ * E2E-sviten: när `E2E_MAIL_CAPTURE_DIR` är satt skrivs varje mail som en
+ * JSON-fil där i stället för att skickas, så att testerna kan läsa språk och
+ * innehåll. Gäller bara utan Resend-nyckel — en miljö med riktig nyckel
+ * skickar alltid på riktigt.
+ */
+function mailCaptureDir(): string | null {
+  if (process.env.RESEND_API_KEY) return null;
+  return process.env.E2E_MAIL_CAPTURE_DIR || null;
+}
+
+async function captureMail(dir: string, input: MailInput): Promise<{ id: string }> {
+  const { mkdir, writeFile } = await import("node:fs/promises");
+  const path = await import("node:path");
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  await mkdir(dir, { recursive: true });
+  await writeFile(path.join(dir, `${id}.json`), JSON.stringify(input, null, 2));
+  return { id };
+}
+
 export function isMailerConfigured(): boolean {
-  return getMailerConfig() !== null;
+  return getMailerConfig() !== null || mailCaptureDir() !== null;
 }
 
 let cachedClient: Resend | null = null;
@@ -64,6 +84,9 @@ function getClient(apiKey: string): Resend {
  * avvisas — använd `sendMailSafe` för mail som inte får fälla anropet.
  */
 export async function sendMail(input: MailInput): Promise<{ id: string | null }> {
+  const captureDir = mailCaptureDir();
+  if (captureDir) return captureMail(captureDir, input);
+
   const config = getMailerConfig();
   if (!config) {
     throw new Error("RESEND_API_KEY saknas — mail kan inte skickas.");

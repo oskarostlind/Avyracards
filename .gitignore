@@ -21,5 +21,6 @@ prisma/dev.db
 # Playwright (E2E)
 /playwright-report/
 /test-results/
+/.e2e-mail/
 /e2e/.auth/
 /blob-report/

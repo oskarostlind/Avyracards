@@ -13,7 +13,9 @@ import { UniversalLinkHandler } from "@/components/universal-link-handler";
 import { AndroidShell } from "@/components/android-shell";
 import { IosNativeDebugPanel } from "@/components/debug/ios-native-debug-panel";
 import { LocaleProvider } from "@/i18n/client";
-import { getI18n } from "@/i18n/server";
+import { getI18n, getLocaleSuggestion } from "@/i18n/server";
+import { LocaleSync } from "@/components/language/locale-sync";
+import { LocaleSuggestion } from "@/components/language/locale-suggestion";
 import { localeTags } from "@/i18n/config";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { defaultLocale, getMessages } from "@/i18n";
@@ -80,6 +82,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const { locale } = getI18n();
   const messages = getMessages(locale);
   const fallbackMessages = getMessages(defaultLocale);
+  const suggestion = getLocaleSuggestion(locale);
 
   return (
     <html lang={locale}>
@@ -107,6 +110,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
 
             <CookieBanner />
+            <LocaleSync />
+            <LocaleSuggestion suggestion={suggestion} />
             <IosNativeDebugPanel />
           </SessionProviderWrapper>
         </LocaleProvider>

@@ -1,6 +1,7 @@
 "use server";
 
 import { auth, signIn } from "@/auth"; 
+import { localeForUser } from "@/lib/user-locale";
 import { prisma } from "@/lib/prisma";
 import { Role, PremiumSource, Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
@@ -145,7 +146,7 @@ export async function toggleUserPremium(
     // mejla användaren igen.
     const before = await prisma.user.findUnique({
       where: { id: userId },
-      select: { isPremium: true, email: true, name: true, adminNotes: true },
+      select: { isPremium: true, email: true, name: true, adminNotes: true, locale: true },
     });
 
     await prisma.user.update({
@@ -167,6 +168,7 @@ export async function toggleUserPremium(
         type: "premium_activated",
         to: before.email,
         name: before.name,
+        locale: localeForUser(before),
         source: "gift",
       });
     }
