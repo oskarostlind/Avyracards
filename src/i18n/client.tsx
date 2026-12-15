@@ -76,21 +76,40 @@ export function useLocaleTag(): string {
 }
 
 /**
- * Byter språk. Cookien sätts från klienten (inte httpOnly — det är ett
- * preferensvärde, inget känsligt) och sidan laddas om så att server-
- * komponenterna renderas på nytt språk.
+ * Markerar att språkcookien sattes AUTOMATISKT (telefonens språk eller
+ * kontots språk), inte av ett eget val. Ett automatiskt värde får skrivas
+ * över av kontots språk vid nästa inloggning; ett eget val skrivs aldrig över.
  */
-export function setLocaleCookie(locale: Locale) {
+const LOCALE_AUTO_COOKIE = `${LOCALE_COOKIE}_auto`;
+
+function writeCookie(name: string, value: string, maxAge: number) {
   const secure = typeof window !== "undefined" && window.location.protocol === "https:";
   document.cookie = [
-    `${LOCALE_COOKIE}=${locale}`,
+    `${name}=${value}`,
     "Path=/",
-    `Max-Age=${LOCALE_COOKIE_MAX_AGE}`,
+    `Max-Age=${maxAge}`,
     "SameSite=Lax",
     secure ? "Secure" : "",
   ]
     .filter(Boolean)
     .join("; ");
+}
+
+/**
+ * Byter språk. Cookien sätts från klienten (inte httpOnly — det är ett
+ * preferensvärde, inget känsligt) och sidan laddas om så att server-
+ * komponenterna renderas på nytt språk. `automatic` = inte användarens
+ * eget val (se LOCALE_AUTO_COOKIE).
+ */
+export function setLocaleCookie(locale: Locale, options: { automatic?: boolean } = {}) {
+  writeCookie(LOCALE_COOKIE, locale, LOCALE_COOKIE_MAX_AGE);
+  writeCookie(LOCALE_AUTO_COOKIE, "1", options.automatic ? LOCALE_COOKIE_MAX_AGE : 0);
+}
+
+/** True om språkcookien sattes automatiskt och inte av ett eget val. */
+export function isLocaleCookieAutomatic(): boolean {
+  if (typeof document === "undefined") return false;
+  return document.cookie.split("; ").some((part) => part === `${LOCALE_AUTO_COOKIE}=1`);
 }
 
 /** Läser språkcookien i webbläsaren. null = inget eget val gjort än. */
