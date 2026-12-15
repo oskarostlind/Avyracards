@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import { localeForUser } from "@/lib/user-locale";
 import { addMonths } from "date-fns";
 import { prisma } from "@/lib/prisma";
 import { PremiumSource } from "@prisma/client";
@@ -155,6 +156,7 @@ export async function grantPremiumFromIap(params: {
     type: "premium_activated",
     to: user.email,
     name: user.name,
+    locale: localeForUser(user),
     source: "apple_iap",
     expiresAt: params.expiresAt,
   });

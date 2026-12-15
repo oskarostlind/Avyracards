@@ -51,6 +51,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             name: user.username,
             username: user.username,
             role: user.role,
+            locale: user.locale,
           };
         }
 
@@ -75,6 +76,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             name: user.username,
             username: user.username,
             role: user.role,
+            locale: user.locale,
           };
         }
 
@@ -115,7 +117,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           email: user.email,
           name: user.username,
           username: user.username,
-          role: user.role, 
+          role: user.role,
+          locale: user.locale,
         };
       },
     }),
@@ -125,7 +128,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.sub && session.user) {
         session.user.id = token.sub;
         session.user.username = token.username as string;
-        session.user.role = token.role as Role; 
+        session.user.role = token.role as Role;
+        // Kontots språk vid inloggning. Används bara av LocaleSync för att
+        // sätta cookien på en ny enhet — aldrig för att skriva över ett val.
+        session.user.locale = (token.locale as string | null | undefined) ?? null;
       }
       return session;
     },
@@ -133,7 +139,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user) {
         token.id = user.id!;
         token.username = user.username;
-        token.role = user.role; 
+        token.role = user.role;
+        token.locale = user.locale ?? null;
       }
       return token;
     },

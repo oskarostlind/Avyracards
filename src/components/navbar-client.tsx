@@ -9,6 +9,7 @@ import { useT } from "@/i18n/client";
 import { SignInButton } from "@/components/sign-in-button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { BottomNav } from "@/components/bottom-nav";
+import { LanguageMenu } from "@/components/language/language-menu";
 import { navLinks, isNavLinkActive, isAppAreaPath } from "@/components/nav-links";
 import { ShieldCheck, Menu, X } from "lucide-react";
 
@@ -17,8 +18,9 @@ type NavbarClientProps = {
   isAdmin?: boolean;
 };
 
-// Språkväljaren ligger INTE här längre (Oskar 2026-09-25): den finns under
-// Inställningar → Konto (account-form.tsx) och i sidfoten för utloggade.
+// Språkmenyn (jordglob + kod) ligger i headern på marknads- och publika
+// sidor sedan 2026-12-15 — där letar folk efter den. Inne i appytan finns
+// den under Inställningar → Konto i stället, eftersom bottenmenyn saknar plats.
 // Länklistan delas med bottenmenyn — se nav-links.ts.
 
 export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
@@ -72,15 +74,16 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
             </Link>
           )}
 
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className={`flex cursor-pointer items-center justify-center rounded-full border border-nordic-highlight/20 bg-nordic-primary/50 px-3 py-2 text-nordic-secondary transition hover:bg-nordic-primary/80 ${
-              isApp ? "ml-auto" : ""
-            }`}
-            aria-label={isOpen ? t("nav.closeMenu") : t("nav.openMenu")}
-          >
-            {isOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          <div className={`flex items-center gap-2 ${isApp ? "ml-auto" : ""}`}>
+            {!inAppArea && <LanguageMenu />}
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className="flex cursor-pointer items-center justify-center rounded-full border border-nordic-highlight/20 bg-nordic-primary/50 px-3 py-2 text-nordic-secondary transition hover:bg-nordic-primary/80"
+              aria-label={isOpen ? t("nav.closeMenu") : t("nav.openMenu")}
+            >
+              {isOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
         </div>
         )}
 
@@ -182,6 +185,7 @@ export function NavbarClient({ isAuthenticated, isAdmin }: NavbarClientProps) {
           </div>
 
           <nav className="flex items-center gap-3 text-sm">
+            {!inAppArea && <LanguageMenu />}
             {isAuthenticated ? (
               <>
                 <div className="flex items-center gap-2 mr-4 bg-white/5 rounded-full p-1 border border-white/5">

@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 
 import {
   LOCALE_COOKIE,
+  countryLocales,
   defaultLocale,
   isLocale,
   resolveLocaleFromAcceptLanguage,
@@ -43,4 +44,34 @@ export function getT(locale?: Locale): Translator {
 export function getI18n(): { locale: Locale; t: Translator } {
   const locale = getLocale();
   return { locale, t: getT(locale) };
+}
+
+export type LocaleSuggestion = {
+  locale: Locale;
+  /** Frågan och ja-knappen står på det FÖRESLAGNA språket. */
+  question: string;
+  accept: string;
+};
+
+/**
+ * Förslag om att byta språk, eller null. Bara när besökaren inte gjort något
+ * eget val (ingen cookie) och landet (Vercels geo-header) talar för ett annat
+ * språk än det vi gissade — t.ex. en svensk med engelsk telefon. Byter aldrig
+ * språk själv; bannern frågar.
+ */
+export function getLocaleSuggestion(active: Locale): LocaleSuggestion | null {
+  try {
+    if (isLocale(cookies().get(LOCALE_COOKIE)?.value)) return null;
+    const country = headers().get("x-vercel-ip-country")?.trim().toUpperCase();
+    const target = country ? countryLocales[country] : undefined;
+    if (!target || target === active) return null;
+    const t = getT(target);
+    return {
+      locale: target,
+      question: t("language.suggestion.question"),
+      accept: t("language.suggestion.accept"),
+    };
+  } catch {
+    return null;
+  }
 }

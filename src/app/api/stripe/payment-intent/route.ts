@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { getLocale } from "@/i18n/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { NextResponse } from "next/server";
@@ -89,6 +90,7 @@ export async function POST(req: Request) {
         type: "ios_card_order",
         premiumOption,
         checkoutSource: "ios",
+        locale: getLocale(),
         items: JSON.stringify(normalizedItems),
       },
       receipt_email: user?.email,

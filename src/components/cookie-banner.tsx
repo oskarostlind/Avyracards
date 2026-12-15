@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useT } from "@/i18n/client";
 
+export const COOKIE_CONSENT_EVENT = "avyra:cookie-consent";
+
 export default function CookieBanner() {
   const t = useT();
   const [showBanner, setShowBanner] = useState(false);
@@ -26,6 +28,9 @@ export default function CookieBanner() {
   const declineCookies = () => {
     localStorage.setItem("cookie_consent", "denied");
     setShowBanner(false);
+    // Språkförslaget väntar tills cookiebannern är besvarad — två rutor
+    // samtidigt är en för mycket. (Vid "godkänn" laddas sidan om ändå.)
+    window.dispatchEvent(new Event(COOKIE_CONSENT_EVENT));
   };
 
   if (!showBanner) return null;

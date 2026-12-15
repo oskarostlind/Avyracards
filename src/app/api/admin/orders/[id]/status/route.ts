@@ -1,3 +1,4 @@
+import { toLocale } from "@/i18n/config";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
@@ -69,6 +70,7 @@ export async function PATCH(
         type: "card_order_shipped",
         to: order.customerEmail,
         name: order.shippingName,
+        locale: toLocale(order.locale),
         orderId: order.id,
         quantity: order.quantity,
         shippingCity: order.shippingCity,

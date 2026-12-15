@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import { defaultLocale, isLocale, type Locale } from "@/i18n/config";
+import { localeForUser } from "@/lib/user-locale";
 import { prisma } from "@/lib/prisma";
 import { sendSystemNotification } from "@/lib/notifications";
 import { notifyAdmins } from "@/lib/admin-alerts";
@@ -36,6 +38,11 @@ export interface PhysicalOrderFulfillmentInput {
   stripeSessionId?: string;
   stripePaymentIntentId?: string;
   premiumOption?: "none" | "1mo" | "6mo";
+  /**
+   * Språket kunden handlade på (Stripe-metadata). Saknas det används kontots
+   * språk, annars svenska. Sparas på ordern för "skickad"-mejlet.
+   */
+  locale?: string | null;
   items: PhysicalOrderItemInput[];
   shipping?: {
     name?: string | null;
@@ -68,8 +75,11 @@ export async function fulfillPhysicalCardOrder(
     }
   }
 
+  const locale = await resolveOrderLocale(input);
+
   const order = await prisma.order.create({
     data: {
+      locale,
       stripeSessionId: input.stripeSessionId ?? null,
       stripePaymentIntentId: input.stripePaymentIntentId ?? null,
       checkoutSource: input.checkoutSource,
@@ -174,6 +184,7 @@ export async function fulfillPhysicalCardOrder(
     type: "card_order_confirmed",
     to: input.customerEmail,
     name: recipientName,
+    locale,
     orderId: order.id,
     quantity: order.quantity,
     amountTotal: input.amountTotal,
@@ -187,6 +198,7 @@ export async function fulfillPhysicalCardOrder(
       type: "premium_activated",
       to: input.customerEmail,
       name: recipientName,
+      locale,
       source: "card_order",
     });
   }
@@ -214,4 +226,14 @@ export async function fulfillPhysicalCardOrder(
   }
 
   return order.id;
+}
+
+async function resolveOrderLocale(input: PhysicalOrderFulfillmentInput): Promise<Locale> {
+  if (isLocale(input.locale)) return input.locale;
+  if (!input.userId) return defaultLocale;
+  const user = await prisma.user.findUnique({
+    where: { id: input.userId },
+    select: { locale: true },
+  });
+  return localeForUser(user);
 }

@@ -37,9 +37,16 @@ export const en: Messages = {
 
   language: {
     label: "Language",
-    description: "Choose the language the app is shown in.",
+    description: "Applies to the app, emails and notifications.",
     switchTo: "Switch to {language}",
     ariaLabel: "Choose language",
+    current: "Language: {language}",
+    suggestion: {
+      question: "View this page in English?",
+      accept: "Yes, switch to English",
+      stay: "Continue in English",
+      close: "Close",
+    },
   },
 
   nav: {

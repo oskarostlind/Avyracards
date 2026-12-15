@@ -1,10 +1,11 @@
 /**
  * Texter för push-notiser om analytics-händelser.
  *
- * Notiserna skickas från servern utan request-kontext (vi vet inte vilket språk
- * mottagarens telefon står på), så de är på svenska precis som tidigare. Det
- * som är nytt är att KÄLLAN vävs in i meningen: "Någon från Instagram har
- * öppnat din profil." säger mycket mer än "Någon har öppnat din profil.".
+ * Notiserna skickas från servern utan request-kontext — besökaren triggar
+ * dem, inte ägaren. Språket kommer därför från ägarens konto (User.locale,
+ * sedan 2026-12-15); konton utan språk får svenska. KÄLLAN vävs in i
+ * meningen: "Någon från Instagram har öppnat din profil." säger mycket mer
+ * än "Någon har öppnat din profil.".
  *
  * Modulen är avsiktligt ren (inga imports, inga sidoeffekter) så att
  * formuleringarna kan enhetstestas.
@@ -53,10 +54,31 @@ const SOURCE_PHRASES: Record<string, SourcePhrase> = {
   //   vcard    – beskriver handlingen (spara kontakt), inte varifrån besökaren kom
 };
 
-export function getSourcePhrase(source: string | null | undefined): SourcePhrase | null {
+/** Engelska etiketter. Varumärken (Instagram, Google …) är desamma. */
+const SOURCE_LABELS_EN: Record<string, string> = {
+  nfc: "your NFC card",
+  qr: "your QR code",
+  wallet: "your digital wallet",
+  ios_widget: "the home screen widget",
+  email_signature: "your email signature",
+  link_bio: "the link in your bio",
+  webbplats: "another website",
+};
+
+export type NotificationLocale = "sv" | "en";
+
+export function getSourcePhrase(
+  source: string | null | undefined,
+  locale: NotificationLocale = "sv",
+): SourcePhrase | null {
   const key = source?.trim().toLowerCase();
   if (!key) return null;
-  return SOURCE_PHRASES[key] ?? null;
+  const phrase = SOURCE_PHRASES[key];
+  if (!phrase) return null;
+  if (locale === "en" && SOURCE_LABELS_EN[key]) {
+    return { ...phrase, label: SOURCE_LABELS_EN[key] };
+  }
+  return phrase;
 }
 
 export type AnalyticsNotificationKind = "view" | "click" | "vcard";
@@ -66,10 +88,17 @@ export type AnalyticsNotificationCopy = {
   body: string;
 };
 
-const TITLES: Record<AnalyticsNotificationKind, string> = {
-  view: "Profilvisning",
-  click: "Länkklick",
-  vcard: "Sparade kontakt",
+const TITLES: Record<NotificationLocale, Record<AnalyticsNotificationKind, string>> = {
+  sv: {
+    view: "Profilvisning",
+    click: "Länkklick",
+    vcard: "Sparade kontakt",
+  },
+  en: {
+    view: "Profile view",
+    click: "Link click",
+    vcard: "Contact saved",
+  },
 };
 
 /**
@@ -78,10 +107,27 @@ const TITLES: Record<AnalyticsNotificationKind, string> = {
  *  - `from`:  "{phrase}" sätts in mitt i meningen
  *  - `via`:   "{phrase}" hängs på slutet
  */
-const TEMPLATES: Record<
-  AnalyticsNotificationKind,
-  { plain: string; from: string; via: string }
-> = {
+type Templates = Record<AnalyticsNotificationKind, { plain: string; from: string; via: string }>;
+
+const TEMPLATES_EN: Templates = {
+  view: {
+    plain: "Someone opened your profile.",
+    from: "Someone from {label} opened your profile.",
+    via: "Someone opened your profile via {label}.",
+  },
+  click: {
+    plain: "Someone clicked a link on your profile.",
+    from: "Someone from {label} clicked a link on your profile.",
+    via: "Someone clicked a link on your profile via {label}.",
+  },
+  vcard: {
+    plain: "Someone saved your business card.",
+    from: "Someone from {label} saved your business card.",
+    via: "Someone saved your business card via {label}.",
+  },
+};
+
+const TEMPLATES: Templates = {
   view: {
     plain: "Någon har öppnat din profil.",
     from: "Någon från {label} har öppnat din profil.",
@@ -117,14 +163,15 @@ export function resolveNotificationKind(
 export function buildAnalyticsNotificationCopy(
   type: "VIEW" | "CLICK",
   source: string | null | undefined,
+  locale: NotificationLocale = "sv",
 ): AnalyticsNotificationCopy {
   const kind = resolveNotificationKind(type, source);
-  const templates = TEMPLATES[kind];
-  const phrase = getSourcePhrase(source);
+  const templates = (locale === "en" ? TEMPLATES_EN : TEMPLATES)[kind];
+  const phrase = getSourcePhrase(source, locale);
 
   const body = phrase
     ? templates[phrase.style].replace("{label}", phrase.label)
     : templates.plain;
 
-  return { title: TITLES[kind], body };
+  return { title: TITLES[locale][kind], body };
 }

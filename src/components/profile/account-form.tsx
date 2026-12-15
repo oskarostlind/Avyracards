@@ -5,7 +5,7 @@ import { Loader2, Trash2, AlertTriangle, KeyRound, User, Save } from "lucide-rea
 import { useRouter } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useT } from "@/i18n/client";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { LanguageMenu } from "@/components/language/language-menu";
 
 interface AccountFormProps {
   email: string;
@@ -135,6 +135,12 @@ export function AccountForm({
         </div>
       )}
 
+      {/* --- SPRÅK --- Överst (2026-12-15): språket styr även mejl och notiser,
+          och var svårt att hitta längst ned. Sparas direkt, ingen spara-knapp. */}
+      <section className="rounded-2xl border border-nordic-highlight/40 bg-slate-900/50 p-6">
+        <LanguageMenu variant="list" />
+      </section>
+
       {/* --- 1. PROFIL & SYNLIGHET --- */}
       <section className="rounded-2xl border border-nordic-highlight/40 bg-slate-900/50 p-6 space-y-6">
         <h3 className="text-lg font-medium text-slate-100 flex items-center gap-2">
@@ -250,11 +256,6 @@ export function AccountForm({
             {t("settings.account.saveChanges")}
           </button>
       </div>
-
-      {/* --- SPRÅK --- */}
-      <section className="rounded-2xl border border-nordic-highlight/40 bg-slate-900/50 p-6">
-        <LanguageSwitcher />
-      </section>
 
       {/* --- 3. DANGER ZONE --- */}
       <section className="rounded-2xl border border-red-900/30 bg-red-950/5 p-6 mt-12">

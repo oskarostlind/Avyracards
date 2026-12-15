@@ -37,6 +37,10 @@ model User {
 
   stripeCustomerId String?
 
+  // Språket mejl och push skickas på ("sv" | "en"). Sätts vid registrering
+  // och vid varje byte i språkmenyn. Null = gammalt konto → svenska.
+  locale String?
+
   emailVerified     DateTime?
   verificationToken String?
 
@@ -212,6 +216,8 @@ model Order {
   status OrderStatus @default(PENDING)
 
   customerEmail String
+  // Språket kunden handlade på — orderbekräftelsen och "skickad"-mejlet.
+  locale        String?
   customerType  CustomerType @default(PRIVATE)
   companyName   String?
 

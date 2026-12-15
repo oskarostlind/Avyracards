@@ -5,6 +5,7 @@ import { randomBytes } from "crypto";
 import { hash } from "bcryptjs"; 
 import { redirect } from "next/navigation";
 import { sendPasswordResetEmail } from "@/lib/email"; // <--- IMPORTERA HÄR
+import { localeForUser } from "@/lib/user-locale";
 import { getLocale, getT } from "@/i18n/server";
 
 // 1. BEGÄR ÅTERSTÄLLNING
@@ -37,7 +38,7 @@ export async function requestPasswordReset(formData: FormData) {
   console.log("Dev reset link:", resetLink);
 
   // --- HÄR ÄR FIXEN: SKICKA MAILET PÅ RIKTIGT ---
-  const emailResult = await sendPasswordResetEmail(user.email, resetLink, getLocale());
+  const emailResult = await sendPasswordResetEmail(user.email, resetLink, user.locale ? localeForUser(user) : getLocale());
 
   if (!emailResult.success) {
       return { error: getT()("api.reset.sendFailed") };

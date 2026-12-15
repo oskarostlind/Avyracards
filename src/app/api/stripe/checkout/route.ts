@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { getLocale } from "@/i18n/server";
 import { prisma } from "@/lib/prisma";
 import { stripe } from "@/lib/stripe";
 import { NextResponse } from "next/server";
@@ -158,14 +159,19 @@ export async function POST(req: Request) {
         successUrl = `${baseUrl}/dashboard?session_id={CHECKOUT_SESSION_ID}`;
     }
 
+    const locale = getLocale();
+
     const session = await stripe.checkout.sessions.create({
       line_items,
       mode: hasSubscription ? "subscription" : "payment", 
       success_url: successUrl,
       cancel_url: `${baseUrl}/order`,
-      
+      // Kassan och Stripes kvitto på samma språk som sajten.
+      locale,
+
       metadata: {
-        userId: userId, 
+        userId: userId,
+        locale,
         type: "bundle_order",
         premiumOption: premiumOption,
         hasCustomPrint: itemsToProcess.some(i => i.customPrintUrl) ? "true" : "false"
