@@ -7,6 +7,7 @@ import { LinkIcon } from "@/components/icons/link-icon";
 import { MappedProfileData } from "@/lib/profile-mapper";
 import { getLinkButtonAppearance } from "@/lib/theme/button-style";
 import { useT } from "@/i18n/client";
+import { translateActionLabel } from "@/lib/profile-action-label";
 import { getBodyFontStyle, getHeadingFontStyle } from "@/lib/theme/fonts";
 import "@/styles/profile-fonts.css";
 import { AvatarFrame } from "@/components/theme-effects/avatar-frame";
@@ -210,7 +211,7 @@ export function ProfilePreview({
                         style={getButtonStyle(true)}
                     >
                         <Save size={18} className="mr-1" />
-                        {primaryAction.label}
+                        {translateActionLabel(t, primaryAction)}
                     </div>
                 )}
 
@@ -224,7 +225,7 @@ export function ProfilePreview({
                                 style={mode === "BUSINESS" ? getButtonStyle(false) : (settings.accentColor ? { borderColor: settings.accentColor, color: settings.textColor } : {})}
                             >
                                 <SocialIcon fallbackIcon={action.iconKey as any} size={mode === "BUSINESS" ? 14 : 20} /> 
-                                {mode === "BUSINESS" && action.label}
+                                {mode === "BUSINESS" && translateActionLabel(t, action)}
                             </div>
                         ))}
                     </div>

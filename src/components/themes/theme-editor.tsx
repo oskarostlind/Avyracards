@@ -150,10 +150,13 @@ function useMediaQuery(query: string): boolean | null {
 }
 
 function useElementSize<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
+  // Callback-ref + effekt per element: en ResizeObserver per element i stället
+  // för en ny vid varje render. Den gamla varianten (effekt utan deps) skapade
+  // en ny observer varje render, vars första callback schemalade en ny render
+  // → "Maximum update depth exceeded" på vissa skärmar.
+  const [el, setEl] = useState<T | null>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const measure = () => {
       const r = el.getBoundingClientRect();
@@ -164,8 +167,8 @@ function useElementSize<T extends HTMLElement>() {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  });
-  return [ref, size] as const;
+  }, [el]);
+  return [setEl, size] as const;
 }
 
 /** Var navbaren slutar — så editorn kan fylla exakt resten (även med safe area i appen). */
