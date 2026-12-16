@@ -6,7 +6,7 @@
  * Seeden raderar orgar med slug "e2e-org-*" och hanterade "e2e_managed_*",
  * så specen kan köras om mot samma databas.
  */
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test as base, expect, t, exact, newContextAs } from "../fixtures";
 import { ADMIN_USER, authFile, e2eOrgFor, userFor } from "../data";
 
@@ -16,6 +16,17 @@ const test = base.extend({
   },
 });
 test.describe.configure({ mode: "serial" });
+
+/**
+ * Väntar tills React har hydrerat elementet. Ett klick/val på serverrenderad
+ * markup innan dess tappas tyst (onClick/onChange finns inte än) — under last
+ * i CI hände det efter page.goto, och testet föll på olika rader.
+ */
+async function hydrated(locator: Locator) {
+  await expect
+    .poll(() => locator.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps"))), { timeout: 15_000 })
+    .toBe(true);
+}
 
 async function expectNotice(page: Page, key: string) {
   await expect(page.getByRole("status").filter({ hasText: t(`org.admin.notices.${key}`) })).toBeVisible();
@@ -68,6 +79,7 @@ test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ pag
   await adminPage.goto("/dashboard");
   const switcher = adminPage.getByRole("combobox", { name: t("org.acting.switcherLabel") });
   await expect(switcher).toBeVisible();
+  await hydrated(switcher);
   const managedOption = adminPage.locator("option", { hasText: `@${org.managedUsername}` });
   await switcher.selectOption(await managedOption.getAttribute("value") ?? "");
   const banner = adminPage.getByText(t("org.acting.banner", { name: `Hanterad ${variant}`, org: org.name }));
@@ -123,10 +135,11 @@ test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ pag
   await expect(adminPage.getByRole("radiogroup", { name: t("themes.editor.editingProfile") })).toHaveCount(0);
   await adminPage.goto("/dashboard");
 
-  await adminPage.getByRole("button", { name: t("org.acting.back") }).click();
+  const back = adminPage.getByRole("button", { name: t("org.acting.back") });
+  await hydrated(back);
+  await back.click();
   await expect(banner).toHaveCount(0);
-  const meAgain = await (await adminPage.request.get("/api/profile")).json();
-  expect(meAgain.username).toBe(orgAdmin.username);
+  await expect.poll(async () => (await (await adminPage.request.get("/api/profile")).json()).username).toBe(orgAdmin.username);
   await adminCtx.close();
 
   // --- 6. Medlemmen: låst fält i UI och server-side ------------------------
@@ -147,10 +160,11 @@ test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ pag
   expect(memberProfile.lockedFields).toEqual(["companyName"]);
 
   await memberPage.goto("/dashboard?tab=profile");
-  await memberPage
+  const businessRadio = memberPage
     .getByRole("radiogroup", { name: t("dashboard.mode.editing") })
-    .getByRole("radio", { name: t("dashboard.mode.business") })
-    .click();
+    .getByRole("radio", { name: t("dashboard.mode.business") });
+  await hydrated(businessRadio);
+  await businessRadio.click();
   const company = memberPage.getByLabel(t("businessForm.company"), { exact: true });
   await expect(company).toHaveValue(org.name);
   await expect(company).toHaveAttribute("readonly", "");
