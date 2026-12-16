@@ -18,6 +18,11 @@ import { STAGE_H, STAGE_W } from "@/components/landing/sequence/scene-parts";
  *   sätter transform/opacity direkt på elementen (inga React-renderingar per
  *   bildruta, inga layoutegenskaper animeras). React renderar bara om när
  *   aktivt steg byts.
+ * - Utjämning (2026-12-16): scenen följer inte scrollpositionen rakt av, utan
+ *   ett visat framsteg som jagar målet med en tidsbaserad dämpning (SMOOTH_TAU)
+ *   och en hastighetsgräns (MAX_SPEED). Hjulhack blir glidningar och ett
+ *   snabbt svep spelar upp i jämn takt i stället för att hoppa. Vid reducerad
+ *   rörelse, första bilden, resize och när scenen inte syns sätts det direkt.
  * - Scenen ritas i en fast logisk storlek (STAGE_W × STAGE_H) och skalas som
  *   helhet för att rymmas i skärmen — samma komposition på mobil och desktop.
  *
@@ -41,6 +46,11 @@ export const seg = (p: number, a: number, b: number) => clamp01((p - a) / (b - a
 export const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 /** Mjuk in- och utkurva (0 → 1 → 0), för tryck/blip. */
 export const bump = (t: number) => Math.sin(Math.PI * clamp01(t));
+
+/** Dämpningens tidskonstant (s): hur snabbt det visade framsteget når målet. */
+const SMOOTH_TAU = 0.16;
+/** Högsta uppspelningsfart (framsteg/s): hela sekvensen tar minst ~1/MAX_SPEED s. */
+const MAX_SPEED = 0.55;
 
 export function stepForProgress(p: number, count: number) {
   return Math.min(count - 1, Math.max(0, Math.floor(p * count)));
@@ -188,14 +198,12 @@ export function ScrollSequence({
       stage.style.transform = `translate(-50%, -50%) scale(${Math.max(0.4, k)})`;
     };
 
-    const update = () => {
-      frame = 0;
-      const rect = section.getBoundingClientRect();
-      const top = parseFloat(getComputedStyle(sticky).top) || 0;
-      const distance = section.offsetHeight - sticky.offsetHeight;
-      const p = distance > 0 ? clamp01((top - rect.top) / distance) : 0;
-      progress = p;
-      refreshHint();
+    // target = där scrollen är, shown = det scenen visar just nu.
+    let target = 0;
+    let shown = -1;
+    let lastTime = 0;
+
+    const render = (p: number) => {
       if (Math.abs(p - last) < 0.0005) return;
       last = p;
       scene.apply(els, p, set, reduced);
@@ -206,8 +214,39 @@ export function ScrollSequence({
         setActive(step);
       }
     };
+
+    /** Läser scrollens mål; true om sektionen syns (annars finns inget att se glida). */
+    const readTarget = () => {
+      const rect = section.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(sticky).top) || 0;
+      const distance = section.offsetHeight - sticky.offsetHeight;
+      target = distance > 0 ? clamp01((top - rect.top) / distance) : 0;
+      progress = target;
+      refreshHint();
+      return rect.bottom > 0 && rect.top < window.innerHeight;
+    };
+
+    /** En bildruta: läs scrollen och flytta det visade framsteget mot målet. */
+    const tick = (now: number) => {
+      frame = 0;
+      const visible = readTarget();
+      const dt = lastTime ? Math.min(0.064, (now - lastTime) / 1000) : 1 / 60;
+      lastTime = now;
+      const diff = target - shown;
+      if (reduced || !visible || shown < 0 || Math.abs(diff) < 0.0004) {
+        shown = target;
+        lastTime = 0;
+        render(shown);
+        return;
+      }
+      const cap = MAX_SPEED * dt;
+      const step = diff * (1 - Math.exp(-dt / SMOOTH_TAU));
+      shown += Math.max(-cap, Math.min(cap, step));
+      render(shown);
+      frame = requestAnimationFrame(tick);
+    };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (!frame) frame = requestAnimationFrame(tick);
     };
     const onScroll = () => {
       idle = false;
@@ -218,14 +257,19 @@ export function ScrollSequence({
       }, 1800);
       schedule();
     };
+    // Resize (även mobilens adressfält som fälls in under scroll) ritar om
+    // på nuvarande läge utan att hoppa.
     const onResize = () => {
       fit();
       last = -1;
+      if (shown >= 0) render(shown);
       schedule();
     };
 
     fit();
-    update();
+    readTarget();
+    shown = target;
+    render(shown);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize, { passive: true });
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
