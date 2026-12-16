@@ -8,6 +8,8 @@ import { getTheme } from "@/utils/theme";
 import { SocialIcon } from "@/components/icons/social-icons";
 import { LinkIcon } from "@/components/icons/link-icon";
 import { Save } from "lucide-react";
+import { useT } from "@/i18n/client";
+import { translateActionLabel } from "@/lib/profile-action-label";
 import { MappedProfileData } from "@/lib/profile-mapper";
 import { BUTTON_INTERACTION_CLASS, getClassicLinkColorStyle, getLinkButtonAppearance } from "@/lib/theme/button-style";
 import { ProfileBackgroundLayer } from "@/components/public-profile/profile-background";
@@ -85,6 +87,7 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
 
   // vCard-spårning och fallback för appars inbyggda webbläsare ligger i hooken.
   const vcardAction = data.actions.find(a => a.type === "vcard");
+  const t = useT();
   const saveContact = useSaveContact({ vcardUrl: vcardAction?.url ?? null, profileOwnerId: user.id });
 
   return (
@@ -125,9 +128,9 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
                       onClick={action.type === 'vcard' ? saveContact.onClick : undefined}
                       className={action.type === 'vcard' ? `w-full py-3 px-4 rounded-xl flex items-center justify-center gap-2 font-bold text-sm mb-2 ${primaryButtonClass} ${!useCustomTheme ? 'bg-slate-100 text-slate-900' : ''}` : "p-3 rounded-full bg-white/10 hover:bg-white/20 transition-all text-current border border-white/10"}
                       style={action.type === 'vcard' ? primaryStyle : (useCustomTheme ? { borderColor: settings.accentColor, color: settings.textColor } : {})}
-                      title={action.label}
+                      title={translateActionLabel(t, action)}
                     >
-                       {action.type === 'vcard' ? <><Save size={16} /> {action.label}</> : <SocialIcon fallbackIcon={action.iconKey as any} size={20} />}
+                       {action.type === 'vcard' ? <><Save size={16} /> {translateActionLabel(t, action)}</> : <SocialIcon fallbackIcon={action.iconKey as any} size={20} />}
                     </a>
                 ))}
              </div>

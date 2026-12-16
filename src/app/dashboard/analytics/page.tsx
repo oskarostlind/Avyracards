@@ -112,7 +112,7 @@ export default async function AnalyticsPage({
   const sourcesMap: Record<string, number> = {};
   
   events.filter(e => e.type === "VIEW").forEach(e => {
-    const readableName = getReadableSource(e.source, e.referrer);
+    const readableName = getReadableSource(e.source, e.referrer, t);
     sourcesMap[readableName] = (sourcesMap[readableName] || 0) + 1;
   });
   

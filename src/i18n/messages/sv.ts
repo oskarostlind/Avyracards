@@ -1052,6 +1052,14 @@ export const sv = {
   },
 
   publicProfile: {
+    resourcesHeading: "Resurser & länkar",
+    actions: {
+      vcard: "Spara kontakt",
+      phone: "Ring",
+      email: "Maila",
+      booking: "Boka möte",
+      website: "Hemsida",
+    },
     poweredBy: "Powered by AvyraCards",
     show: "Visa",
     hide: "Dölj",

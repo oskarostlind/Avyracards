@@ -1051,6 +1051,14 @@ export const en: Messages = {
   },
 
   publicProfile: {
+    resourcesHeading: "Resources & links",
+    actions: {
+      vcard: "Save contact",
+      phone: "Call",
+      email: "Email",
+      booking: "Book a meeting",
+      website: "Website",
+    },
     poweredBy: "Powered by AvyraCards",
     show: "Show",
     hide: "Hide",

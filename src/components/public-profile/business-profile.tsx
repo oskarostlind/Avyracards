@@ -17,6 +17,7 @@ import { canAnimateCollectibleFrame, isAnimatedBackgroundLocked, isFrameLocked, 
 import { FounderBadge } from "@/components/collectibles/founder-badge";
 import { DisplayName } from "@/components/theme-effects/display-name";
 import { Save } from "lucide-react";
+import { translateActionLabel } from "@/lib/profile-action-label";
 import { getBodyFontStyle, getHeadingFontStyle } from "@/lib/theme/fonts";
 import { getCardSurfaceStyle } from "@/lib/theme/card-surface";
 import { useT } from "@/i18n/client";
@@ -186,7 +187,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
                         style={getButtonStyle(true)}
                     >
                         {primaryAction.type === 'vcard' ? <Save size={18} className="mr-1" /> : <SocialIcon fallbackIcon={primaryAction.iconKey as any} size={16} />}
-                        {primaryAction.label}
+                        {translateActionLabel(t, primaryAction)}
                     </a>
                 )}
                 
@@ -200,7 +201,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
                                 className={`${action.type === 'website' || action === loneAction ? 'col-span-2' : ''} ${getButtonClass()} ${!hasCustomTheme ? 'bg-slate-800 text-slate-300 rounded-xl border border-white/10' : ''}`}
                                 style={getButtonStyle(false)}
                             >
-                                <SocialIcon fallbackIcon={action.iconKey as any} size={16} /> {action.label}
+                                <SocialIcon fallbackIcon={action.iconKey as any} size={16} /> {translateActionLabel(t, action)}
                             </a>
                         ))}
                     </div>
@@ -210,7 +211,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
 
           {links.length > 0 && (
              <div className="p-6 bg-black/10">
-                <h3 className="text-xs font-bold opacity-60 uppercase tracking-wider mb-4">Resurser & Länkar</h3>
+                <h3 className="text-xs font-bold opacity-60 uppercase tracking-wider mb-4">{t("publicProfile.resourcesHeading")}</h3>
                 <div className="space-y-3">
                    {links.map((link) => (
                       <TrackedLink
