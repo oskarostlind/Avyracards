@@ -1052,6 +1052,7 @@ export const sv = {
   },
 
   publicProfile: {
+    resourcesHeading: "Resurser & länkar",
     actions: {
       vcard: "Spara kontakt",
       phone: "Ring",

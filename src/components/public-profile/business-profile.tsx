@@ -211,7 +211,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
 
           {links.length > 0 && (
              <div className="p-6 bg-black/10">
-                <h3 className="text-xs font-bold opacity-60 uppercase tracking-wider mb-4">Resurser & Länkar</h3>
+                <h3 className="text-xs font-bold opacity-60 uppercase tracking-wider mb-4">{t("publicProfile.resourcesHeading")}</h3>
                 <div className="space-y-3">
                    {links.map((link) => (
                       <TrackedLink

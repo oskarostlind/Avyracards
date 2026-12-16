@@ -1051,6 +1051,7 @@ export const en: Messages = {
   },
 
   publicProfile: {
+    resourcesHeading: "Resources & links",
     actions: {
       vcard: "Save contact",
       phone: "Call",

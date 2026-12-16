@@ -240,6 +240,7 @@ function SocialScreen({ founder, theme, saveLabel }: { founder: LandingFounder; 
 
 /** Speglar BusinessProfile (eget tema, mobillayout: avatar över namnet). */
 function BusinessScreen({ founder, theme, saveLabel }: { founder: LandingFounder; theme: CustomThemeSettings; saveLabel: string }) {
+  const t = useT();
   const side = founder.business;
   const cardStyle: CSSProperties = {
     ...getCardSurfaceStyle(theme, { mode: "BUSINESS", animated: Boolean(theme.backgroundAnimated) }),
@@ -294,7 +295,7 @@ function BusinessScreen({ founder, theme, saveLabel }: { founder: LandingFounder
         </div>
 
         <div aria-hidden className="bg-black/10 p-6">
-          <div className="mb-4 text-xs font-bold uppercase tracking-wider opacity-60">Resurser &amp; Länkar</div>
+          <div className="mb-4 text-xs font-bold uppercase tracking-wider opacity-60">{t("publicProfile.resourcesHeading")}</div>
           <ul className="space-y-3">
             {side.links.map((l) => (
               <li key={l.title} className={`${buttonBase} ${link.className}`} style={link.style}>
