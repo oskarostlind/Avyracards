@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Flag, Ban, X, Loader2, Check } from "lucide-react";
 import { REPORT_REASON_KEYS, reportReasonKey } from "@/lib/moderation-shared";
 import { useT } from "@/i18n/client";
@@ -25,6 +26,7 @@ export function ProfileSafetyActions({
   initiallyBlocked = false,
   color,
 }: Props) {
+  const router = useRouter();
   const t = useT();
   const [open, setOpen] = useState(false);
   const [blocked, setBlocked] = useState(initiallyBlocked);
@@ -46,7 +48,7 @@ export function ProfileSafetyActions({
       if (res.ok) {
         const data = await res.json();
         setBlocked(Boolean(data.blocked));
-        if (data.blocked) window.location.reload();
+        if (data.blocked) router.refresh();
       }
     } finally {
       setBlocking(false);

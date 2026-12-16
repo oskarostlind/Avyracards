@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { FadeInImage } from "@/components/ui/fade-in-image";
 import type { User, Link as LinkModel } from "@prisma/client";
 import { TrackedLink } from "@/components/analytics/trackers";
 import { CustomThemeSettings, defaultSettings } from "@/types/theme";
@@ -99,7 +99,7 @@ export function SocialProfile({ user, data, viewerIsLoggedIn = false, hasBlocked
           <div className="flex flex-col items-center gap-5">
             <AvatarFrame frame={frameStyle} size={112} accent={settings.accentColor} animate={canAnimateCollectibleFrame(premiumAccess)}>
               {user.avatarUrl ? (
-                <Image src={user.avatarUrl} alt={displayName} fill className="object-cover" />
+                <FadeInImage src={user.avatarUrl} alt={displayName} fill sizes="112px" priority className="object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-gray-800 text-4xl font-bold">{displayName.charAt(0).toUpperCase()}</div>
               )}

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { FadeInImage } from "@/components/ui/fade-in-image";
 import type { User } from "@prisma/client";
 import { TrackedLink } from "@/components/analytics/trackers";
 import { CustomThemeSettings, defaultSettings } from "@/types/theme";
@@ -122,7 +122,9 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
       {!hasCustomTheme && (
         <div className="relative h-48 w-full overflow-hidden bg-nordic-primary z-0">
             {user.backgroundUrl ? (
-            <Image src={user.backgroundUrl} alt="Cover" fill className="object-cover opacity-60" />
+            <div className="absolute inset-0 opacity-60">
+              <FadeInImage src={user.backgroundUrl} alt="Cover" fill sizes="100vw" priority className="object-cover" />
+            </div>
             ) : (
             <div className="absolute inset-0 bg-gradient-to-r from-blue-900/40 to-purple-900/40" />
             )}
@@ -138,7 +140,7 @@ export function BusinessProfile({ data, user, viewerIsLoggedIn = false, hasBlock
             <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
                 <AvatarFrame frame={frameStyle} size={96} accent={settings.accentColor} animate={canAnimateCollectibleFrame(premiumAccess)}>
                   {image ? (
-                    <Image src={image} alt={displayName} fill className="object-cover" />
+                    <FadeInImage src={image} alt={displayName} fill sizes="96px" priority className="object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gray-800 text-3xl font-bold text-nordic-highlight">{displayName.charAt(0).toUpperCase()}</div>
                   )}
