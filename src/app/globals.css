@@ -45,3 +45,21 @@
     background-color: #020617 !important; /* nordic.primary */
   }
 }
+
+/*
+ * Direkt knappfeedback: en lätt intryckning vid tryck, så att appen känns
+ * snabb även när svaret dröjer. Egenskapen `scale` (inte `transform`) krockar
+ * inte med Tailwinds translate/rotate på samma element. Knappar som redan har
+ * en egen active:scale-klass hoppas över så att effekten inte dubblas, och
+ * dragbara element (dnd-kit sätter aria-roledescription) lämnas orörda.
+ */
+@layer base {
+  /* :where() ger noll specificitet — Tailwinds transition-klasser vinner alltid. */
+  :where(button:not(:disabled):not([aria-roledescription]):not([class*="active:scale"])) {
+    transition-property: scale;
+    transition-duration: 90ms;
+  }
+  :where(button:not(:disabled):not([aria-roledescription]):not([class*="active:scale"])):active {
+    scale: 0.97;
+  }
+}

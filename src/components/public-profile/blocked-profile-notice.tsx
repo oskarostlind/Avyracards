@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Ban, Loader2 } from "lucide-react";
 import { useT } from "@/i18n/client";
 
@@ -11,6 +12,7 @@ import { useT } from "@/i18n/client";
  */
 export function BlockedProfileNotice({ username }: { username: string }) {
   const t = useT();
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   const unblock = async () => {
@@ -20,7 +22,8 @@ export function BlockedProfileNotice({ username }: { username: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username }),
     });
-    window.location.reload();
+    // Hämta om serverdatan i stället för att ladda om hela sidan.
+    router.refresh();
   };
 
   return (

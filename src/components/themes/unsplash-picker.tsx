@@ -41,6 +41,7 @@ export function UnsplashPicker({ onImageSelected, isPremium, onPremiumClick }: U
     
     setLoading(true);
     setHasSearched(true);
+    setPhotos([]); // skelettrutor visas medan nya resultat hämtas
 
     try {
       const res = await fetch(`/api/unsplash?query=${encodeURIComponent(query)}`);
@@ -107,6 +108,10 @@ export function UnsplashPicker({ onImageSelected, isPremium, onPremiumClick }: U
 
       {/* Resultat Grid */}
       <div className="grid grid-cols-2 gap-2 h-56 overflow-y-auto custom-scrollbar pr-1">
+         {loading && photos.length === 0 &&
+            Array.from({ length: 6 }).map((_, i) => (
+                <div key={`sk-${i}`} aria-hidden="true" className="aspect-video rounded-lg bg-slate-800 animate-pulse motion-reduce:animate-none" />
+            ))}
          {photos.map((photo) => (
             <button
                 key={photo.id}
@@ -117,7 +122,11 @@ export function UnsplashPicker({ onImageSelected, isPremium, onPremiumClick }: U
                 <img 
                     src={photo.urls.regular} 
                     alt={photo.alt_description || "Unsplash"} 
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" 
+                    loading="lazy"
+                    decoding="async"
+                    // Tona in när bilden är klar i stället för att den ritas upp bit för bit.
+                    onLoad={(e) => e.currentTarget.classList.remove("opacity-0")}
+                    className="w-full h-full object-cover opacity-0 transition-[opacity,transform] duration-700 group-hover:scale-110" 
                 />
                 
                 {/* Overlay vid hover */}
