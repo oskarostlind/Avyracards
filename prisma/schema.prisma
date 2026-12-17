@@ -601,6 +601,9 @@ model Organization {
   stripeSubscriptionId String?   @unique
   subscriptionStatus   String?
   currentPeriodEnd     DateTime?
+  // Konton som får push när orgens hanterade profiler (t.ex. bolagsprofilen)
+  // får besök. Väljs i org-dashboarden; se src/lib/org/visit-notify.ts.
+  visitNotifyUserIds   String[]  @default([])
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @default(now()) @updatedAt
 

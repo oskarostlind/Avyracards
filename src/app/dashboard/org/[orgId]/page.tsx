@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Building2, CreditCard, IdCard, Mail, Palette, UserPlus, Users } from "lucide-react";
+import { Bell, Building2, CreditCard, IdCard, Mail, Palette, UserPlus, Users } from "lucide-react";
 
 import { auth } from "@/auth";
 import { getT } from "@/i18n/server";
@@ -29,6 +29,7 @@ import {
   revokeInviteAction,
   setAdminRoleAction,
   updateCompanyAction,
+  updateVisitNotifyAction,
 } from "@/actions/org-dashboard";
 
 export const runtime = "nodejs";
@@ -411,6 +412,8 @@ function CompanyTab({ data, t }: { data: OrgDashboardData; t: Translator }) {
         </button>
       </form>
 
+      <VisitNotifySection data={data} t={t} />
+
       <section className={cardClass}>
         <h2 className="flex items-center gap-2 text-lg font-semibold text-nordic-secondary">
           <Palette size={18} aria-hidden /> {t("org.brand.title")}
@@ -507,5 +510,49 @@ function CardsTab({ data, cards, t }: { data: OrgDashboardData; cards: OrgCardRo
         </ul>
       )}
     </section>
+  );
+}
+
+function VisitNotifySection({ data, t }: { data: OrgDashboardData; t: Translator }) {
+  const { candidates, selectedIds, hasManagedProfiles } = data.visitNotify;
+  const selected = new Set(selectedIds);
+
+  return (
+    <form action={updateVisitNotifyAction.bind(null, data.org.id)} className={cardClass}>
+      <h2 className="flex items-center gap-2 text-lg font-semibold text-nordic-secondary">
+        <Bell size={18} aria-hidden /> {t("org.dashboard.visitNotify.title")}
+      </h2>
+      <p className="text-sm text-nordic-highlight">{t("org.dashboard.visitNotify.intro")}</p>
+      {!hasManagedProfiles && <p className="text-[13px] text-slate-500">{t("org.dashboard.visitNotify.noManaged")}</p>}
+      {candidates.length === 0 ? (
+        <p className="text-sm text-nordic-highlight">{t("org.dashboard.visitNotify.empty")}</p>
+      ) : (
+        <ul className="divide-y divide-white/5">
+          {candidates.map((c) => (
+            <li key={c.id}>
+              <label className="flex min-h-[48px] cursor-pointer items-center gap-3 py-2">
+                <input
+                  type="checkbox"
+                  name="recipient"
+                  value={c.id}
+                  defaultChecked={selected.has(c.id)}
+                  className="h-5 w-5 shrink-0 accent-nordic-accent"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold text-nordic-secondary">
+                    {c.name || c.username} <span className="font-normal text-nordic-highlight">@{c.username}</span>
+                  </span>
+                  {!c.hasApp && <span className="block text-xs text-slate-500">{t("org.dashboard.visitNotify.noApp")}</span>}
+                </span>
+                {c.role && <span className="text-xs text-nordic-highlight">{t(`org.roles.${c.role}`)}</span>}
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="submit" className={primaryButton} disabled={candidates.length === 0}>
+        {t("org.dashboard.visitNotify.save")}
+      </button>
+    </form>
   );
 }

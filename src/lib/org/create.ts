@@ -55,6 +55,8 @@ export async function createOrganizationForOwner(
     website: input.website,
     description: input.description,
     roles: { create: { userId: ownerId, role: OrgRole.OWNER } },
+    // Ägaren får besöksnotiser för bolagsprofilen från start (kan ändras).
+    visitNotifyUserIds: [ownerId],
   };
   const org = await prisma.organization.create({ data, select: { id: true, slug: true } });
 
