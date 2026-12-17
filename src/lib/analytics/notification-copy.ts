@@ -160,18 +160,49 @@ export function resolveNotificationKind(
  * Okända källor faller tillbaka på den generiska texten — vi hittar hellre på
  * ingenting än sätter råa databasvärden i en notis.
  */
+/**
+ * Notis om någon annans profil (hanterad profil i en org, t.ex. bolagsprofilen
+ * — mottagaren är en org-admin): "din profil" blir "profilen" och profilens
+ * namn sätts i titeln.
+ */
+const POSSESSIVE_REWRITES: Record<NotificationLocale, [string, string][]> = {
+  sv: [
+    ["din profil", "profilen"],
+    ["ditt visitkort", "visitkortet"],
+    ["ditt NFC-kort", "NFC-kortet"],
+    ["din QR-kod", "QR-koden"],
+    ["din digitala plånbok", "den digitala plånboken"],
+    ["din e-postsignatur", "e-postsignaturen"],
+    ["länken i din bio", "länken i bion"],
+  ],
+  en: [
+    ["your profile", "the profile"],
+    ["your business card", "the business card"],
+    ["your NFC card", "the NFC card"],
+    ["your QR code", "the QR code"],
+    ["your digital wallet", "the digital wallet"],
+    ["your email signature", "the email signature"],
+    ["the link in your bio", "the link in the bio"],
+  ],
+};
+
 export function buildAnalyticsNotificationCopy(
   type: "VIEW" | "CLICK",
   source: string | null | undefined,
   locale: NotificationLocale = "sv",
+  profileName?: string | null,
 ): AnalyticsNotificationCopy {
   const kind = resolveNotificationKind(type, source);
   const templates = (locale === "en" ? TEMPLATES_EN : TEMPLATES)[kind];
   const phrase = getSourcePhrase(source, locale);
 
-  const body = phrase
+  let body = phrase
     ? templates[phrase.style].replace("{label}", phrase.label)
     : templates.plain;
 
-  return { title: TITLES[locale][kind], body };
+  const name = profileName?.trim();
+  if (!name) return { title: TITLES[locale][kind], body };
+
+  for (const [from, to] of POSSESSIVE_REWRITES[locale]) body = body.replace(from, to);
+  return { title: `${name} · ${TITLES[locale][kind]}`, body };
 }
