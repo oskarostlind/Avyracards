@@ -1,0 +1,15 @@
+# AvyraCards
+
+> Svenskt digitalt visitkort. En profil med två lägen – social och business – som du delar med QR-kod, länk eller NFC-kort. Gratis att skapa konto; mottagaren behöver ingen app.
+
+## Sidor
+- [Digitalt visitkort med NFC-kort och QR-kod](https://avyracards.se/): översikt och vanliga frågor
+- [Digitalt visitkort för företag och proffs](https://avyracards.se/business): titel, företag, bokningslänk och spara-kontakt-knapp; dela via NFC-kort, QR-kod eller Apple Wallet
+- [Länk i bio](https://avyracards.se/social): alla dina länkar på en sida, med egna teman och statistik
+- [Beställ NFC-visitkort](https://avyracards.se/order): fysiskt kort i plast eller metall kopplat till din profil
+- [Kom igång](https://avyracards.se/get-started): gratis, premium eller NFC-kort
+- [Skapa konto gratis](https://avyracards.se/register)
+- [Kontakt och offert](https://avyracards.se/contact): frågor, support och offert på NFC-kort till hela teamet
+
+## Appen
+- iOS: https://apps.apple.com/se/app/avyracards/id6760271330
