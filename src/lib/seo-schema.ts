@@ -1,5 +1,6 @@
 import type { Translator } from "@/i18n/translate";
 import type { Locale } from "@/i18n/config";
+import type { Guide } from "@/lib/guides/content";
 import { APP_STORE_ID, SITE_NAME, SITE_URL, SOCIAL_LINKS, appStoreUrl } from "@/lib/seo";
 
 /** Organization + WebSite — samma på alla marknadssidor. */
@@ -54,15 +55,50 @@ export function appSchema(t: Translator) {
 
 /** FAQPage byggd av startsidans fem frågor — samma copy som visas på sidan. */
 export function homeFaqSchema(t: Translator) {
-  const items = [1, 2, 3, 4, 5].map((i) => ({
-    "@type": "Question",
-    name: t(`home.faq${i}Q`),
-    acceptedAnswer: { "@type": "Answer", text: t(`home.faq${i}A`) },
-  }));
+  return faqSchema([1, 2, 3, 4, 5].map((i) => ({ question: t(`home.faq${i}Q`), answer: t(`home.faq${i}A`) })));
+}
+
+/** FAQPage av frågor och svar som också syns på sidan. */
+export function faqSchema(items: { question: string; answer: string }[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: items,
+    mainEntity: items.map(({ question, answer }) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+}
+
+/** Article för en guidesida. Guiderna finns bara på svenska. */
+export function articleSchema(guide: Guide) {
+  const organization = { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: SITE_NAME, url: SITE_URL };
+  return {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: guide.h1,
+    description: guide.description,
+    mainEntityOfPage: `${SITE_URL}${guide.path}`,
+    inLanguage: "sv",
+    datePublished: guide.datePublished,
+    dateModified: guide.dateModified,
+    author: organization,
+    publisher: organization,
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+  };
+}
+
+export function breadcrumbSchema(items: { name: string; path: string }[]) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(({ name, path }, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      name,
+      item: `${SITE_URL}${path}`,
+    })),
   };
 }
 

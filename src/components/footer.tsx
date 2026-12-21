@@ -107,6 +107,28 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
+
+            {/* Guiderna är på svenska även när sajten visas på engelska. */}
+            <div className="pt-4 text-[11px] font-semibold uppercase tracking-wide text-nordic-highlight">
+              {t("footer.guides")}
+            </div>
+            <ul className="space-y-1 text-xs text-nordic-highlight md:text-sm" lang="sv">
+              <li>
+                <Link href="/apple-wallet-visitkort" className="hover:text-nordic-accent">
+                  {t("footer.guideAppleWallet")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/guide/nfc-eller-qr-kod" className="hover:text-nordic-accent">
+                  {t("footer.guideNfcOrQr")}
+                </Link>
+              </li>
+              <li>
+                <Link href="/guide/visitkorten-ar-slut" className="hover:text-nordic-accent">
+                  {t("footer.guideOutOfCards")}
+                </Link>
+              </li>
+            </ul>
           </div>
 
           <div className="space-y-2">

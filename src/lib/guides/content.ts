@@ -1,0 +1,350 @@
+/**
+ * All text till guidesidorna. Renderas av src/components/guide/GuideArticle.tsx.
+ *
+ * Guiderna är skrivna för svensk sök och finns bara på svenska, oavsett vilket
+ * språk besökaren valt — därför ligger texten här och inte i src/i18n.
+ *
+ * Regler (se obsidian/10 SEO & organisk tillväxt.md, avsnitt 4):
+ *  - 600–900 ord per sida, svaret först, egen text på varje sida.
+ *  - Titeln 41–47 tecken; rotlayouten lägger på " | AvyraCards".
+ *  - Produktfakta ska gå att belägga i koden. Skriv inga priser här: de ligger
+ *    i databasen — länka till /order.
+ *  - Ändra `dateModified` när texten faktiskt ändras, inte annars.
+ *
+ * I stycken, listor och steg blir `[text](/sökväg)` en intern länk.
+ *
+ * Ny guide: lägg till den här, i PUBLIC_ROUTES (src/lib/seo.ts) och i sidfoten.
+ */
+
+export type GuideTable = {
+  caption: string;
+  /** Första kolumnen är radrubriken, därför kan dess rubrik vara tom. */
+  columns: string[];
+  rows: string[][];
+};
+
+export type GuideSection = {
+  heading: string;
+  paragraphs?: string[];
+  steps?: string[];
+  bullets?: string[];
+  table?: GuideTable;
+  /** Stycken efter listan/tabellen. */
+  after?: string[];
+};
+
+export type Guide = {
+  path: string;
+  title: string;
+  description: string;
+  h1: string;
+  /** Kort namn i brödsmulor och "Läs också". */
+  shortTitle: string;
+  /** Fristående svar, 40–70 ord. */
+  answer: string;
+  sections: GuideSection[];
+  faq: { question: string; answer: string }[];
+  datePublished: string;
+  dateModified: string;
+};
+
+export const APPLE_WALLET_GUIDE: Guide = {
+  path: "/apple-wallet-visitkort",
+  title: "Visitkort i Apple Wallet: så gör du på iPhone",
+  description:
+    "Lägg ditt digitala visitkort i Apple Wallet gratis. Så lägger du till passet på iPhone, vad det visar, hur du delar med QR-kod och vad det inte kan.",
+  h1: "Så lägger du ditt visitkort i Apple Wallet",
+  shortTitle: "Visitkort i Apple Wallet",
+  answer:
+    "Ja, du kan ha ditt visitkort i Apple Wallet på iPhone. Skapa en gratis profil hos AvyraCards, öppna fliken Dela och tryck på Apple Wallet. Då får du ett pass med ditt namn, din titel och en QR-kod. När någon skannar koden öppnas din profil i deras webbläsare. De behöver ingen app.",
+  sections: [
+    {
+      heading: "Vad visar visitkortet i Wallet?",
+      paragraphs: ["Passet är ett enkelt svart kort med det viktigaste om dig:"],
+      bullets: [
+        "ditt namn",
+        "din titel eller en kort rad från din profil",
+        "din profilbild, om du har laddat upp en",
+        "adressen till din profil",
+        "en QR-kod som öppnar profilen",
+      ],
+      after: [
+        "Telefonnummer, mejl och länkar står inte på själva passet. De finns på profilen som QR-koden öppnar. Där kan mottagaren också trycka på Spara kontakt och få in dig i sin telefonbok. Knappen är påslagen från början, och du kan stänga av den om du vill.",
+      ],
+    },
+    {
+      heading: "Hur lägger jag till visitkortet i Apple Wallet?",
+      steps: [
+        "[Skapa ett konto](/register) och välj ett användarnamn. Det blir din adress: avyracards.se/u/dittnamn.",
+        "Fyll i namn, titel och de kontaktuppgifter du vill dela.",
+        "Öppna din dashboard på din iPhone och gå till fliken Dela.",
+        "Tryck på Apple Wallet under rubriken Lägg till i plånboken.",
+        "Lägg till passet när iPhone visar det.",
+      ],
+      after: [
+        "Har du redan en profil räcker de tre sista stegen. Passet ingår i gratisversionen, så du behöver varken Premium eller ett fysiskt kort.",
+        "Har du Android? Då finns samma visitkort för Google Wallet. Knappen ligger på samma ställe, och sidan visar den plånbok som passar din telefon. På en dator ser du båda.",
+      ],
+    },
+    {
+      heading: "Hur delar jag mitt visitkort från Wallet?",
+      paragraphs: [
+        "Öppna Wallet, tryck på passet och håll fram skärmen. Den andra öppnar kameran, riktar den mot QR-koden och trycker på länken som dyker upp. Din profil öppnas i webbläsaren, på både iPhone och Android.",
+        "Passet ligger sparat i telefonen, så du kan visa koden även när du har dålig täckning. Den som skannar behöver däremot internet för att profilen ska laddas.",
+        "Är ni inte på samma plats är det enklare att skicka länken till din profil. Den kopierar du under samma flik, Dela.",
+      ],
+    },
+    {
+      heading: "Kan man dela via NFC från Apple Wallet?",
+      paragraphs: [
+        "Nej, inte med vårt pass. Det innehåller en QR-kod men ingen NFC-funktion, så du kan inte blippa över visitkortet från Wallet.",
+        "Vill du dela med ett blipp behöver du ett fysiskt [NFC-kort](/order). Det har ett chip som öppnar samma profil när någon håller sin telefon mot kortet. De två går bra ihop: kortet när du har det med dig, passet när du bara har telefonen. I guiden om [NFC eller QR-kod](/guide/nfc-eller-qr-kod) går vi igenom skillnaderna.",
+      ],
+    },
+    {
+      heading: "Wallet-pass, NFC-kort eller länk?",
+      paragraphs: ["Alla tre leder till samma profil. Det som skiljer är hur du delar den."],
+      table: {
+        caption: "Jämförelse mellan Wallet-pass, NFC-kort och QR-kod eller länk",
+        columns: ["", "Wallet-pass", "NFC-kort", "QR-kod eller länk"],
+        rows: [
+          ["Så delar du", "Visar QR-koden i Wallet", "Låter någon hålla telefonen mot kortet", "Visar koden från din dashboard eller skickar länken"],
+          ["Du behöver ha med dig", "Telefonen", "Kortet", "Telefonen"],
+          ["Mottagaren behöver", "Kamera och internet", "Telefon med NFC och internet", "Kamera eller webbläsare, och internet"],
+          ["Passar bäst", "När du bara har telefonen med dig", "Möten, mässor och nätverksträffar", "Mejl, chatt och videomöten"],
+          ["Kostnad", "Ingår gratis", "Köps separat", "Ingår gratis"],
+        ],
+      },
+    },
+    {
+      heading: "Vad är bra att känna till innan?",
+      paragraphs: [
+        "Passet i Apple Wallet uppdateras inte av sig självt. Byter du namn, titel eller bild visar det de gamla uppgifterna tills du lägger till passet på nytt från din dashboard. QR-koden leder ändå till din aktuella profil, så ett nytt telefonnummer eller en ny länk syns direkt för den som skannar.",
+        "Undantaget är ditt användarnamn. Byter du det slutar gamla länkar och QR-koder att fungera, även koden i passet. Välj därför ett namn du vill behålla, och lägg till passet igen om du ändå byter.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Kostar det något att ha visitkortet i Apple Wallet?",
+      answer: "Nej. Wallet-passet ingår i gratisversionen av AvyraCards. Premium och fysiska NFC-kort är tillval.",
+    },
+    {
+      question: "Måste den jag möter ha en iPhone?",
+      answer:
+        "Nej. QR-koden i passet går att skanna med kameran på både iPhone och Android, och din profil öppnas i webbläsaren.",
+    },
+    {
+      question: "Behöver jag ladda ner en app för att skapa passet?",
+      answer:
+        "Nej. Du kan skapa profilen och lägga till passet via webbläsaren på din iPhone. Det finns också en iOS-app om du hellre använder den.",
+    },
+    {
+      question: "Kan jag ha både en privat profil och en jobbprofil?",
+      answer:
+        "Ja. Ett konto har ett Social-läge och ett Business-läge. Du väljer vilket som är publikt, och QR-koden öppnar det läge som är aktivt just då.",
+    },
+  ],
+  datePublished: "2026-12-21",
+  dateModified: "2026-12-21",
+};
+
+const NFC_OR_QR_GUIDE: Guide = {
+  path: "/guide/nfc-eller-qr-kod",
+  title: "NFC eller QR-kod på visitkortet? Så väljer du",
+  description:
+    "Ska visitkortet ha NFC eller QR-kod? Se för- och nackdelar i en tabell, vilka telefoner som fungerar och när det är klokt att ha båda.",
+  h1: "NFC eller QR-kod på visitkortet: vad ska du välja?",
+  shortTitle: "NFC eller QR-kod på visitkortet?",
+  answer:
+    "Välj QR-kod om du vill komma igång gratis och nå så många telefoner som möjligt. Välj NFC om du ofta träffar folk på plats och vill dela med ett blipp. Båda gör samma sak: de öppnar en länk till dina uppgifter. Träffar du många nya kontakter är det tryggast att ha båda, med QR-koden som reserv.",
+  sections: [
+    {
+      heading: "Vad är skillnaden mellan NFC och QR-kod?",
+      paragraphs: [
+        "NFC är samma sorts teknik som när du blippar med bankkortet. Ett litet chip i visitkortet innehåller en länk. När någon håller sin telefon några centimeter från kortet visas en notis som öppnar länken. Chippet behöver inget batteri.",
+        "En QR-kod är en bild av en länk. Mottagaren riktar kameran mot koden och trycker på länken som dyker upp. Koden kan sitta på en skärm, ett papper, en namnbricka eller en skylt.",
+        "Skillnaden ligger alltså i hur länken förs över, inte i vad mottagaren får se.",
+      ],
+    },
+    {
+      heading: "För- och nackdelar med NFC och QR-kod",
+      table: {
+        caption: "NFC-kort och QR-kod jämförda för visitkort",
+        columns: ["", "NFC-kort", "QR-kod"],
+        rows: [
+          ["Så används det", "Håll telefonen mot kortet", "Rikta kameran mot koden"],
+          ["Telefoner", "iPhone XS, XR och nyare utan app. Android med NFC påslaget", "Telefoner med en kamera som läser QR-koder"],
+          ["Avstånd", "Några centimeter", "Längre, om koden är tillräckligt stor"],
+          ["Du behöver", "Ett fysiskt kort med chip", "En skärm eller ett tryck"],
+          ["Fördel", "Ingen behöver öppna kameran", "Lätt att visa, skicka och trycka"],
+          ["Nackdel", "Man måste hitta rätt punkt på telefonen", "Kan strula i dåligt ljus"],
+          ["Kostnad hos AvyraCards", "Kortet köps separat", "Ingår gratis"],
+        ],
+      },
+    },
+    {
+      heading: "När är NFC bäst?",
+      paragraphs: [
+        "NFC passar när du står nära den du pratar med: på kundmöten, mässor och nätverksträffar. Du räcker fram kortet, den andra håller telefonen mot det och din profil dyker upp.",
+        "Några saker är bra att känna till. iPhone XS, XR och nyare läser NFC utan någon app, så länge skärmen är tänd. På Android måste NFC vara påslaget i inställningarna. Antennen sitter också på olika ställen i olika telefoner. På iPhone är det högst upp, på Android kan man få prova sig fram.",
+      ],
+    },
+    {
+      heading: "När är QR-kod bäst?",
+      paragraphs: [
+        "QR-koden vinner när avståndet är längre eller när flera ska nå samma länk. Sätt den sist i en presentation, på en skylt i montern eller på namnbrickan. Den fungerar även i ett videomöte, där det inte går att blippa.",
+        "Du behöver inte heller köpa något. Det räcker med en telefon som visar koden. Nackdelen är att mottagaren måste ta fram kameran och få koden i fokus. Höj ljusstyrkan på skärmen om det krånglar.",
+      ],
+    },
+    {
+      heading: "När behöver du både NFC och QR-kod?",
+      paragraphs: [
+        "Du vet sällan i förväg vilken telefon den andra har, eller om NFC är påslaget. Har du båda är det inget problem. Fungerar inte blippet skannar ni koden i stället, och samtalet kan fortsätta. En enkel tumregel:",
+      ],
+      bullets: [
+        "Delar du mest på distans? Då räcker QR-kod och länk.",
+        "Träffar du nya kontakter då och då? Börja med QR-koden i telefonen och se om du saknar ett kort.",
+        "Träffar du nya kontakter varje vecka? Då är ett NFC-kort med QR-kod som reserv ett rimligt val.",
+      ],
+    },
+    {
+      heading: "Hur får du båda med AvyraCards?",
+      paragraphs: [
+        "Ett gratiskonto ger dig en profil, en länk och en QR-kod. Koden ligger under Dela på din dashboard, och på webben kan du ladda ner den som bild. Du kan också [lägga visitkortet i Apple Wallet](/apple-wallet-visitkort) och visa koden därifrån.",
+        "Vill du kunna blippa beställer du ett [NFC-kort](/order) i plast eller metall. På baksidan finns en QR-kod, så samma kort fungerar även för den som inte har NFC. Kortet och koden leder till samma profil. Byter du nummer eller jobb ändrar du på profilen, inte på kortet.",
+        "Är det bråttom? Läs vad du gör [när visitkorten är slut](/guide/visitkorten-ar-slut).",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Behöver mottagaren en app för NFC eller QR-kod?",
+      answer:
+        "Nej, inte med AvyraCards. Både kortet och QR-koden öppnar din profil i mottagarens vanliga webbläsare.",
+    },
+    {
+      question: "Fungerar NFC-visitkort med alla telefoner?",
+      answer:
+        "Nej. Telefonen måste kunna läsa NFC. iPhone XS, XR och nyare gör det utan app, och på Android behöver NFC vara påslaget. För andra telefoner är QR-koden en bra reserv.",
+    },
+    {
+      question: "Kan jag ändra mina uppgifter utan att byta kort eller QR-kod?",
+      answer:
+        "Ja. Båda pekar på din profil, som du uppdaterar när du vill. Tänk bara på att länkar och QR-koder med ditt gamla användarnamn slutar fungera om du byter användarnamn.",
+    },
+    {
+      question: "Vad kostar det?",
+      answer:
+        "Profilen och QR-koden är gratis. NFC-kortet är ett engångsköp, och aktuellt pris står på beställningssidan.",
+    },
+  ],
+  datePublished: "2026-12-21",
+  dateModified: "2026-12-21",
+};
+
+const OUT_OF_CARDS_GUIDE: Guide = {
+  path: "/guide/visitkorten-ar-slut",
+  title: "Vad gör man när visitkorten är slut? 5 steg",
+  description:
+    "Slut på visitkort precis före mötet? Så får du en QR-kod med dina kontaktuppgifter i telefonen på ett par minuter, gratis. Plus papper och digitalt jämfört.",
+  h1: "Vad gör man när visitkorten är slut?",
+  shortTitle: "När visitkorten är slut",
+  answer:
+    "Dela dina uppgifter från telefonen i stället. Skapa ett gratis digitalt visitkort, fyll i namn och kontaktuppgifter och visa QR-koden du får. Den andra skannar koden med kameran och kan spara dig som kontakt. Det tar ett par minuter och du slipper vänta på ett nytt tryck.",
+  sections: [
+    {
+      heading: "Vad gör jag om jag står i mötet just nu?",
+      paragraphs: [
+        "Har du ett par minuter hinner du skapa ett digitalt visitkort med stegen här nedanför. Har du tio sekunder gör du något av det här:",
+      ],
+      bullets: [
+        "Be om den andras nummer och skicka ett sms med ditt namn och företag.",
+        "Dela ditt eget kontaktkort från kontakterna i telefonen.",
+        "Hitta varandra på LinkedIn medan ni fortfarande står där.",
+      ],
+      after: [
+        "Skriv också en rad om vad ni pratade om. Den hjälper dig när du hör av dig sedan, hur ni än bytte uppgifter.",
+      ],
+    },
+    {
+      heading: "Hur får jag en QR-kod i telefonen på ett par minuter?",
+      steps: [
+        "[Skapa ett konto](/register). Det är gratis och du behöver inte lämna några kortuppgifter.",
+        "Lägg till din första länk, till exempel din hemsida eller LinkedIn, och välj en design.",
+        "Fyll i namn, telefon och mejl på din profil. Är kortet för jobbet använder du Business-läget, där du också kan ange titel och företag.",
+        "Öppna fliken Dela på din dashboard. Där ligger din QR-kod.",
+        "Testa koden med en kollegas telefon och kontrollera att uppgifterna stämmer.",
+      ],
+      after: [
+        "Vill du slippa logga in varje gång kan du [lägga visitkortet i Apple Wallet](/apple-wallet-visitkort), eller i Google Wallet om du har Android. Det ingår också i gratisversionen.",
+      ],
+    },
+    {
+      heading: "Vad händer när någon skannar koden?",
+      paragraphs: [
+        "Din profil öppnas i webbläsaren. Mottagaren behöver varken app eller konto. Där finns dina länkar och de kontaktuppgifter du har valt att visa.",
+        "Där finns också knappen Spara kontakt. Den hämtar ett vanligt kontaktkort med till exempel namn, telefon och mejl, som mottagaren sparar i sin telefonbok. Ingen behöver skriva av siffror från en papperslapp.",
+      ],
+    },
+    {
+      heading: "Ska jag trycka nya visitkort eller gå över till digitalt?",
+      paragraphs: ["Det beror på hur ofta dina uppgifter ändras och vilka du träffar. Så här skiljer de sig åt:"],
+      table: {
+        caption: "Pappersvisitkort och digitalt visitkort jämförda",
+        columns: ["", "Pappersvisitkort", "Digitalt visitkort"],
+        rows: [
+          ["Kan ta slut", "Ja, då måste du beställa nya", "Nej"],
+          ["Nytt nummer eller jobb", "Kräver ett nytt tryck", "Du ändrar på profilen"],
+          ["Mottagaren behöver", "Ingenting", "En telefon med internet"],
+          ["Spara uppgifterna", "Skrivs in för hand eller fotas av", "Knappen Spara kontakt"],
+          ["Klart att använda", "När trycket har kommit", "Efter ett par minuter"],
+          ["Kostnad", "Varje ny tryckning", "Gratis att börja. NFC-kort är tillval"],
+        ],
+      },
+      after: [
+        "Papper har fortfarande sina fördelar. Det fungerar utan batteri, och det kan ligga kvar på någons skrivbord. Träffar du ofta personer som hellre tar emot ett kort i handen är det rimligt att ha några i väskan. Du kan använda det digitala till vardags och spara papperskorten till de gånger de behövs.",
+      ],
+    },
+    {
+      heading: "Hur undviker jag att stå utan visitkort igen?",
+      paragraphs: [
+        "Ha alltid ett sätt att dela som du inte kan glömma hemma. QR-koden i telefonen räcker långt. Lägg gärna länken till din profil i mejlsignaturen också, så har kontakterna dina uppgifter även efter mötet.",
+        "Vill du ändå ha något att räcka fram finns [NFC-kort](/order). Du använder samma kort gång på gång i stället för att dela ut det. Den andra håller telefonen mot kortet och din profil öppnas. På baksidan finns en QR-kod för telefoner som inte läser NFC. Normal leveranstid är 2–4 arbetsdagar inom Sverige, så kortet räddar inte mötet i dag, men kanske nästa.",
+        "Osäker på vad som passar dig? Läs guiden om [NFC eller QR-kod på visitkortet](/guide/nfc-eller-qr-kod).",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Är det gratis att skapa ett digitalt visitkort?",
+      answer:
+        "Ja. Hos AvyraCards ingår profilen, länken och QR-koden i gratisversionen. Premium och fysiska NFC-kort är tillval.",
+    },
+    {
+      question: "Kan jag skriva ut QR-koden?",
+      answer:
+        "Ja. På webben kan du ladda ner koden som bild och skriva ut den, till exempel till en namnbricka. Bestäm användarnamn först, för koden slutar fungera om du byter det.",
+    },
+    {
+      question: "Vad gör jag om telefonen är urladdad?",
+      answer:
+        "Då kan du inte visa QR-koden på skärmen. Ett NFC-kort har inget batteri och fungerar ändå, och en utskriven QR-kod i plånboken är en enkel reserv.",
+    },
+    {
+      question: "Kan jag ändra uppgifterna i efterhand?",
+      answer:
+        "Ja, när som helst. QR-koden är densamma och leder till din uppdaterade profil, så länge du behåller ditt användarnamn.",
+    },
+  ],
+  datePublished: "2026-12-21",
+  dateModified: "2026-12-21",
+};
+
+/** Guiderna under /guide/[slug]. Apple Wallet-sidan har en egen toppnivårutt. */
+export const GUIDES_BY_SLUG: Record<string, Guide> = {
+  "nfc-eller-qr-kod": NFC_OR_QR_GUIDE,
+  "visitkorten-ar-slut": OUT_OF_CARDS_GUIDE,
+};
+
+export const ALL_GUIDES: Guide[] = [APPLE_WALLET_GUIDE, ...Object.values(GUIDES_BY_SLUG)];
