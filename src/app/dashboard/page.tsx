@@ -20,7 +20,7 @@ export default async function DashboardPage() {
 
   // Explicit select (se data-access.ts): inga hemligheter i RSC-payloaden,
   // och i onBehalf-läge ingen kontonivå (mejl, ordrar) för medlemmen.
-  const { user, hasOrderedCard, needsUsernameSetup } = await getDashboardUser(
+  const { user, hasOrderedCard, needsUsernameSetup, hasRelayUsername } = await getDashboardUser(
     acting.profileUserId,
     { onBehalf: acting.onBehalf },
   );
@@ -72,7 +72,8 @@ export default async function DashboardPage() {
               ...user,
               hasSeenOnboarding: user.hasSeenOnboarding,
               hasOrderedCard: hasOrderedCard,
-              needsUsernameSetup
+              needsUsernameSetup,
+              hasRelayUsername
             }}
             prices={prices}
             org={{

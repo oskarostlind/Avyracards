@@ -5,33 +5,27 @@ import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
 import { readSignupSourceData } from "@/lib/signup-source-server";
 import { runSignupSideEffects } from "@/lib/signup-effects";
+import { appleUsernameBase, isRelayGeneratedUsername, withUsernameSuffix } from "@/lib/username";
 
-function slugifyUsername(value: string): string {
-  const base = value
-    .toLowerCase()
-    .replace(/[^a-z0-9_]/g, "")
-    .slice(0, 20);
+/** Högsta löpnummer som provas (annaberg2, annaberg3 …) innan vi tar ett slumpat suffix. */
+const MAX_NUMBERED_USERNAME = 30;
 
-  return base.length >= 3 ? base : `user${randomBytes(2).toString("hex")}`;
-}
-
-async function createUniqueUsername(seed: string): Promise<string> {
-  let candidate = slugifyUsername(seed);
-  let attempt = 0;
-
-  while (attempt < 8) {
-    const existing = await prisma.user.findUnique({
-      where: { username: candidate },
-      select: { id: true },
-    });
-    if (!existing) {
-      return candidate;
+async function createUniqueUsername(base: string | null): Promise<string> {
+  if (base) {
+    const candidates = [base];
+    for (let n = 2; n <= MAX_NUMBERED_USERNAME; n += 1) {
+      candidates.push(withUsernameSuffix(base, String(n)));
     }
-    candidate = `${slugifyUsername(seed)}${randomBytes(2).toString("hex")}`;
-    attempt += 1;
+    const taken = await prisma.user.findMany({
+      where: { username: { in: candidates } },
+      select: { username: true },
+    });
+    const takenNames = new Set(taken.map((u) => u.username));
+    const free = candidates.find((c) => !takenNames.has(c));
+    if (free) return free;
   }
 
-  return `user${randomBytes(4).toString("hex")}`;
+  return withUsernameSuffix(base ?? "user", randomBytes(4).toString("hex"));
 }
 
 export async function findUserByAppleSub(appleId: string) {
@@ -49,7 +43,7 @@ export async function createUserFromApple(params: {
    */
   flow?: "company" | null;
 }): Promise<{ id: string; email: string; username: string }> {
-  const username = await createUniqueUsername(params.email.split("@")[0] ?? params.appleId);
+  const username = await createUniqueUsername(appleUsernameBase(params));
 
   const signupSource = readSignupSourceData();
 
@@ -58,7 +52,9 @@ export async function createUserFromApple(params: {
       ...signupSource,
       email: params.email.toLowerCase(),
       username,
-      name: params.name ?? username,
+      // Relay-prefixet ska inte bli visningsnamn: utan namn visas användarnamnet,
+      // som personen får välja själv i onboardingen.
+      name: params.name ?? (isRelayGeneratedUsername(username, params.email) ? null : username),
       appleId: params.appleId,
       appleEmail: params.email.toLowerCase(),
       emailVerified: new Date(),

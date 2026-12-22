@@ -190,12 +190,13 @@ export function AccountForm({
 
         {/* Byt Användarnamn */}
         <div>
-           <label className="text-sm font-medium text-nordic-highlight block mb-1.5">{t("settings.account.username")}</label>
+           <label htmlFor="username" className="text-sm font-medium text-nordic-highlight block mb-1.5">{t("settings.account.username")}</label>
            <input
+             id="username"
              type="text"
              value={username}
              onChange={(e) => setUsername(e.target.value)}
-             className="w-full rounded-xl border border-nordic-highlight/40 bg-nordic-primary px-4 py-2.5 text-nordic-secondary focus:ring-2 focus:ring-blue-500 focus:outline-none"
+             className="w-full scroll-mt-32 rounded-xl border border-nordic-highlight/40 bg-nordic-primary px-4 py-2.5 text-nordic-secondary focus:ring-2 focus:ring-blue-500 focus:outline-none"
            />
            {username !== initialUsername && (
                <div className="mt-3 p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/20 flex items-start gap-3">

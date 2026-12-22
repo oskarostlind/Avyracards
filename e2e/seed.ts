@@ -59,6 +59,9 @@ export async function seed() {
         isManaged: false,
         premiumSource: null,
         companyName: null,
+        // apple-username.spec gör om sitt konto till ett Apple-konto.
+        appleId: null,
+        appleEmail: null,
       };
       const user = await prisma.user.upsert({
         where: { email: u.email },

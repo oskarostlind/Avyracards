@@ -25,6 +25,8 @@ interface OnboardingModalProps {
     // Nytt Apple-konto med auto-genererat username — visar ett extra
     // username-steg allra först i onboardingen.
     needsUsernameSetup?: boolean;
+    /** Namnet är ett obegripligt relay-prefix: fältet lämnas tomt och måste fyllas i. */
+    hasRelayUsername?: boolean;
     /** Har redan beställt kort -> sista steget visar "kortet är på väg". */
     hasOrderedCard?: boolean;
     /** Läget som länken och designen skapas för. */
@@ -143,7 +145,7 @@ export function OnboardingModal({ user }: OnboardingModalProps) {
   const renderVisual = () => {
     switch (stepId) {
       case "username":
-        return <UsernameVisual username={username} />;
+        return <UsernameVisual username={user.hasRelayUsername ? "" : username} />;
       case "link":
         return <LinkVisual name={user.name ?? username} linkLabel={createdLink?.label ?? null} iconSlug={createdLink?.iconSlug ?? null} />;
       case "design":
@@ -159,7 +161,11 @@ export function OnboardingModal({ user }: OnboardingModalProps) {
       case "username":
         return (
           <div className="flex min-h-0 flex-auto flex-col justify-center overflow-y-auto px-5 pb-5 sm:px-8 md:px-12">
-            <UsernameStepContent initialUsername={username} onSaved={handleUsernameSaved} onSkip={handleNext} />
+            <UsernameStepContent
+              initialUsername={user.hasRelayUsername ? "" : username}
+              onSaved={handleUsernameSaved}
+              onSkip={user.hasRelayUsername ? undefined : handleNext}
+            />
           </div>
         );
       case "link":

@@ -233,6 +233,11 @@ export const sv = {
         wallet: "Spara i Wallet",
       },
     },
+    usernameBanner: {
+      title: "Välj ett eget användarnamn",
+      body: "Din länk är avyracards.se/u/{username}, ett slumpat namn från Apple. Välj ett som går att känna igen. Länkar du redan har delat slutar fungera när du byter.",
+      action: "Välj namn",
+    },
     verifyBanner: {
       title: "Verifiera din e-postadress",
       bodyBefore: "Vi har skickat en länk till",

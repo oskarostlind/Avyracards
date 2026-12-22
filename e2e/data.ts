@@ -23,6 +23,7 @@ export type RoleKey =
   | "themesPremium"
   | "claim"
   | "onboarding"
+  | "appleRelay"
   | "orgAdmin"
   | "orgMember"
   | "orgBizOwner"
@@ -39,6 +40,7 @@ export const LOGIN_ROLES: RoleKey[] = [
   "themesPremium",
   "claim",
   "onboarding",
+  "appleRelay",
   "orgAdmin",
   "orgMember",
   // org-billing.spec: betalning, kort och offboarding.

@@ -235,6 +235,11 @@ export const en: Messages = {
         wallet: "Save to Wallet",
       },
     },
+    usernameBanner: {
+      title: "Choose your own username",
+      body: "Your link is avyracards.se/u/{username}, a random name from Apple. Pick one people will recognise. Links you have already shared stop working when you change it.",
+      action: "Choose name",
+    },
     verifyBanner: {
       title: "Verify your email address",
       bodyBefore: "We've sent a link to",
