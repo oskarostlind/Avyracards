@@ -134,6 +134,7 @@ async function detach(
   orgId: string,
   userId: string,
   extra: Prisma.UserUncheckedUpdateInput,
+  opts: { keepRoles?: boolean } = {},
 ): Promise<{ cardsReturned: number }> {
   // organizationId i where: medlemmen kan ha hunnit lämna orgen under tiden.
   const { count } = await tx.user.updateMany({
@@ -141,7 +142,7 @@ async function detach(
     data: { ...(extra as Prisma.UserUncheckedUpdateManyInput), organizationId: null },
   });
   if (count === 0) throw new OffboardingError("notMember");
-  await tx.organizationRole.deleteMany({ where: { organizationId: orgId, userId } });
+  if (!opts.keepRoles) await tx.organizationRole.deleteMany({ where: { organizationId: orgId, userId } });
   await tx.organization.updateMany({ where: { id: orgId, publicProfileUserId: userId }, data: { publicProfileUserId: null } });
   const cardsReturned = await returnOrgCardsForUser(orgId, userId, tx);
   await revokeOrgPremiumForUser(userId, tx);
@@ -154,6 +155,30 @@ export async function detachMember(orgId: string, userId: string, actor: Offboar
   if (member.isManaged) throw new OffboardingError("isManaged");
   const clear = orgCompanyFieldsToClear(org, member as Record<string, unknown>);
   return prisma.$transaction((tx) => detach(tx, orgId, userId, clear as Prisma.UserUncheckedUpdateInput));
+}
+
+/**
+ * Ägare/admin lämnar medlemskapet själv men behåller sin roll (admin behöver
+ * inte vara medlem). Samma loss-koppling som "Koppla loss": bolagsfält från
+ * orgen rensas, orgens kort tillbaka, org-premium bort.
+ */
+export async function leaveMembership(orgId: string, userId: string): Promise<{ cardsReturned: number }> {
+  const [org, member] = await Promise.all([
+    prisma.organization.findUnique({
+      where: { id: orgId },
+      select: { name: true, logoUrl: true, description: true, website: true, brandTheme: true },
+    }),
+    prisma.user.findFirst({
+      where: { id: userId, organizationId: orgId },
+      select: { isManaged: true, ...MEMBER_BRAND_COLUMNS },
+    }),
+  ]);
+  if (!org || !member) throw new OffboardingError("notMember");
+  if (member.isManaged) throw new OffboardingError("isManaged");
+  const clear = orgCompanyFieldsToClear(org, member as Record<string, unknown>);
+  return prisma.$transaction((tx) =>
+    detach(tx, orgId, userId, clear as Prisma.UserUncheckedUpdateInput, { keepRoles: true }),
+  );
 }
 
 function publicProfileUrl(username: string): string {

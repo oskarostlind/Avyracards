@@ -46,6 +46,7 @@ test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ pag
   await expect(page).toHaveURL(/\/admin\/organizations\/[^/?]+\?notice=created/);
   await expectNotice(page, "created");
   await expect(page.getByRole("heading", { name: org.name })).toBeVisible();
+  const orgId = new URL(page.url()).pathname.split("/").pop()!;
 
   // --- 2. Gratisplatser + låst bolagsnamn ----------------------------------
   await page.getByLabel(t("org.admin.compSeats")).fill("5");
@@ -140,6 +141,19 @@ test("plattformsadmin → org-admin → medlem: hela grundflödet", async ({ pag
   await back.click();
   await expect(banner).toHaveCount(0);
   await expect.poll(async () => (await (await adminPage.request.get("/api/profile")).json()).username).toBe(orgAdmin.username);
+
+  // --- 5c. Ägaren går med som medlem och lämnar igen, rollen kvar ------------
+  const dashNotice = (key: string) =>
+    adminPage.getByRole("status").filter({ hasText: t(`org.dashboard.notices.${key}`) });
+  await adminPage.goto(`/dashboard/org/${orgId}`);
+  await adminPage.getByRole("button", { name: exact(t("org.dashboard.members.joinSelf")) }).click();
+  await expect(dashNotice("joined")).toBeVisible();
+  await adminPage.getByTestId("org-leave-member").click();
+  await expect(dashNotice("left")).toBeVisible();
+  // Fortfarande ägare: sidan går att öppna och "Gå med" visas igen.
+  await expect(adminPage.getByRole("button", { name: exact(t("org.dashboard.members.joinSelf")) })).toBeVisible();
+  const afterLeave = await (await adminPage.request.get("/api/profile")).json();
+  expect(afterLeave.companyName ?? null).not.toBe(org.name);
   await adminCtx.close();
 
   // --- 6. Medlemmen: låst fält i UI och server-side ------------------------
