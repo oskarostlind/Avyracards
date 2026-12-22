@@ -6,6 +6,7 @@ import { orgGrantsPremium } from "@/lib/org/premium";
 import { countUsedSeats, summarizeSeats, type SeatSummary } from "@/lib/org/seats";
 import { inviteState, type InviteState } from "@/lib/org/invite-token";
 import { hasLiveOrgSubscription } from "@/lib/org/billing";
+import { pickVisitRecipients, visitNotifyCandidateIds } from "@/lib/org/visit-notify";
 
 /**
  * Data till org-dashboarden (/dashboard/org/[orgId]). Två frågor för orgen +
@@ -59,6 +60,15 @@ export type OrgDashboardData = {
   /** OWNER/ADMIN som inte är medlemmar (admin behöver inte vara medlem). */
   outsideAdmins: { id: string; name: string | null; username: string; role: OrgRole }[];
   invites: OrgInviteRow[];
+  /**
+   * Besöksnotiser för orgens hanterade profiler: vilka konton som kan väljas
+   * och vilka som är valda. `hasApp` = kontot har en push-token.
+   */
+  visitNotify: {
+    candidates: { id: string; name: string | null; username: string; role: OrgRole | null; hasApp: boolean }[];
+    selectedIds: string[];
+    hasManagedProfiles: boolean;
+  };
   /** Aktörens roll i orgen (null = plattformsadmin utan roll). */
   actorRole: OrgRole | null;
   actorIsMember: boolean;
@@ -82,12 +92,13 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
       compSeats: true,
       subscriptionStatus: true,
       currentPeriodEnd: true,
+      visitNotifyUserIds: true,
       stripeCustomerId: true,
       stripeSubscriptionId: true,
       roles: {
         orderBy: { createdAt: "asc" },
         take: 200,
-        select: { role: true, user: { select: { id: true, name: true, username: true, organizationId: true } } },
+        select: { role: true, user: { select: { id: true, name: true, username: true, organizationId: true, pushToken: true } } },
       },
       members: {
         orderBy: [{ name: "asc" }, { username: "asc" }],
@@ -98,6 +109,7 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
           username: true,
           email: true,
           isManaged: true,
+          pushToken: true,
           _count: { select: { cards: true } },
         },
       },
@@ -114,6 +126,12 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
   const roleByUser = new Map(org.roles.map((r) => [r.user.id, r.role]));
   const usernameById = new Map(org.members.map((m) => [m.id, m.username]));
   const used = await countUsedSeats(org.id, org.publicProfileUserId);
+
+  const roleUserIds = org.roles.map((r) => r.user.id);
+  const people = new Map<string, { id: string; name: string | null; username: string; pushToken: string | null }>();
+  for (const r of org.roles) people.set(r.user.id, r.user);
+  for (const m of org.members) if (!people.has(m.id)) people.set(m.id, m);
+  const candidateIds = visitNotifyCandidateIds({ roleUserIds, members: org.members });
 
   return {
     org: {
@@ -159,6 +177,14 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
       state: inviteState(i),
       expiresAt: i.expiresAt,
     })),
+    visitNotify: {
+      candidates: candidateIds.map((id) => {
+        const p = people.get(id)!;
+        return { id, name: p.name, username: p.username, role: roleByUser.get(id) ?? null, hasApp: Boolean(p.pushToken?.trim()) };
+      }),
+      selectedIds: pickVisitRecipients({ selectedIds: org.visitNotifyUserIds, roleUserIds, members: org.members }),
+      hasManagedProfiles: org.members.some((m) => m.isManaged),
+    },
     actorRole: roleByUser.get(actor.id) ?? null,
     actorIsMember: org.members.some((m) => m.id === actor.id),
   };

@@ -15,6 +15,7 @@ import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand } from "@/
 import { OffboardingError, detachMember, handOverManagedProfile, suspendManagedProfile } from "@/lib/org/offboarding";
 import { OrgCardError, assignOrgCard, revokeOrgCard } from "@/lib/org/cards";
 import { InvalidUsernameError, UsernameTakenError, createManagedProfile } from "@/lib/org/managed";
+import { pickVisitRecipients } from "@/lib/org/visit-notify";
 import { InviteEmailTakenError, createInvites, createTakeoverInvite, resendInvite, revokeInvite } from "@/lib/org/invites";
 
 /**
@@ -120,6 +121,44 @@ export async function updateCompanyAction(orgId: string, formData: FormData) {
   }
   await propagateOrgBrand(orgId);
   back(orgId, "company", { notice: "companySaved" });
+}
+
+/**
+ * Besöksnotiser: vilka konton som får push när orgens hanterade profiler
+ * (t.ex. bolagsprofilen) får besök. Bara konton som hör till orgen (admin
+ * eller medlem med eget konto) sparas — se src/lib/org/visit-notify.ts.
+ */
+export async function updateVisitNotifyAction(orgId: string, formData: FormData) {
+  await requireOrg(orgId);
+
+  const requested = formData
+    .getAll("recipient")
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim().slice(0, 64))
+    .filter(Boolean)
+    .slice(0, 200);
+
+  const org = await prisma.organization.findUnique({
+    where: { id: orgId },
+    select: {
+      roles: { take: 200, select: { userId: true } },
+      members: {
+        where: { id: { in: requested } },
+        take: 200,
+        select: { id: true, isManaged: true },
+      },
+    },
+  });
+  if (!org) redirect("/dashboard/org");
+
+  const visitNotifyUserIds = pickVisitRecipients({
+    selectedIds: requested,
+    roleUserIds: org.roles.map((r) => r.userId),
+    members: org.members,
+  });
+
+  await prisma.organization.update({ where: { id: orgId }, data: { visitNotifyUserIds } });
+  back(orgId, "company", { notice: "visitNotifySaved" });
 }
 
 /** "Tillämpa på alla": skriver brand-temat till alla medlemmar (premium). */

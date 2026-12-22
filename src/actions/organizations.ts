@@ -101,7 +101,9 @@ export async function createOrganizationAction(formData: FormData) {
     data: {
       name,
       slug,
-      ...(owner ? { roles: { create: { userId: owner.id, role: OrgRole.OWNER } } } : {}),
+      ...(owner
+        ? { roles: { create: { userId: owner.id, role: OrgRole.OWNER } }, visitNotifyUserIds: [owner.id] }
+        : {}),
     },
     select: { id: true },
   });

@@ -2288,6 +2288,14 @@ export const en: Messages = {
         publicProfileNone: "None",
         publicProfileHint: "The company profile is the company's own page (e.g. /u/company) and doesn't take a seat.",
       },
+      visitNotify: {
+        title: "Visit notifications",
+        intro: "Choose who gets a notification in the app when the company profile and other profiles without their own account get visits. Employees with their own account get notifications about their own profile as usual.",
+        noManaged: "The company has no profiles without their own account yet, so no notifications are sent from here.",
+        noApp: "Hasn't turned on notifications in the app",
+        empty: "No accounts to choose yet.",
+        save: "Save recipients",
+      },
       cards: {
         title: "Cards",
         intro: "Cards ordered for the company. Assign a card to a member or take it back.",
@@ -2330,6 +2338,7 @@ export const en: Messages = {
       },
       notices: {
         companySaved: "The company details were saved.",
+        visitNotifySaved: "The visit notification recipients were saved.",
         brandApplied: {
           one: "The brand was applied to {count} profile.",
           other: "The brand was applied to {count} profiles.",

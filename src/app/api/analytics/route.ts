@@ -15,6 +15,7 @@ import {
 } from "@/lib/analytics/notification-copy";
 import { lookupGeo, normalizeIp, isPrivateIp } from "@/lib/analytics/geo";
 import { computeVisitorHash } from "@/lib/analytics/visitor-hash";
+import { getVisitNotifyTarget } from "@/lib/org/visit-notify";
 
 const IP_RATE_LIMIT_WINDOW_MS = 60_000; // 1 minut
 const IP_RATE_LIMIT_MAX = 60; // max ~60 events/IP/minut
@@ -192,48 +193,53 @@ export async function POST(req: NextRequest) {
       select: { id: true },
     });
 
-    // Push-notis om profilägaren har en token och valt att få notis för denna händelsetyp
-    const ownerRow = await prisma.user.findUnique({
-      where: { id: data.profileOwnerId },
-      select: {
-        pushToken: true,
-        notifyOnProfileView: true,
-        notifyOnLinkClick: true,
-        notifyOnContactSave: true,
-        locale: true,
-      },
-    });
+    // Push-notis till den som ska ha besöket: profilägaren själv, eller — för
+    // hanterade profiler som bolagsprofilen — de konton orgens admins valt
+    // (src/lib/org/visit-notify.ts). Varje mottagares egna notisval gäller.
     const kind = resolveNotificationKind(decision.event.type, decision.event.source);
-    const token = ownerRow?.pushToken?.trim();
-    const shouldNotify =
-      Boolean(token) &&
-      ((kind === "view" && ownerRow?.notifyOnProfileView) ||
-        (kind === "vcard" && ownerRow?.notifyOnContactSave) ||
-        (kind === "click" && ownerRow?.notifyOnLinkClick));
+    const { recipients, onBehalfOf } = await getVisitNotifyTarget(data.profileOwnerId);
 
-    if (shouldNotify && token) {
+    const sends: Promise<void>[] = [];
+    const seenTokens = new Set<string>();
+    for (const recipient of recipients) {
+      const token = recipient.pushToken?.trim();
+      if (!token || seenTokens.has(token)) continue;
+      const wants =
+        (kind === "view" && recipient.notifyOnProfileView) ||
+        (kind === "vcard" && recipient.notifyOnContactSave) ||
+        (kind === "click" && recipient.notifyOnLinkClick);
+      if (!wants) continue;
+      seenTokens.add(token);
+
       const { title, body: message } = buildAnalyticsNotificationCopy(
         decision.event.type,
         decision.event.source,
-        localeForUser(ownerRow),
+        localeForUser(recipient),
+        onBehalfOf?.profileName,
       );
 
       // `url` konsumeras av src/components/push-deep-link.tsx när notisen
       // trycks: appen navigerar till statistiken och highlightar just den
-      // här händelsen.
+      // här händelsen. För en org-profil går länken till org-dashboarden —
+      // mottagarens egen statistik visar inte den profilens händelser.
       //
       // MÅSTE awaitas: med `void` returnerade routen svaret direkt och
       // Vercel frös lambdan innan Firebase-anropet hann iväg — loggarna
       // visade send_start men aldrig send_ok. sendPushNotification kastar
       // aldrig, så await är riskfritt; kostnaden är ~200 ms på ett anrop
       // klienten ändå inte väntar på.
-      await sendPushNotification(token, title, message, {
-        url: `/dashboard/analytics?event=${created.id}`,
-        eventId: created.id,
-        source: decision.event.source,
-        type: decision.event.type,
-      });
+      sends.push(
+        sendPushNotification(token, title, message, {
+          url: onBehalfOf
+            ? `/dashboard/org/${onBehalfOf.orgId}`
+            : `/dashboard/analytics?event=${created.id}`,
+          eventId: created.id,
+          source: decision.event.source,
+          type: decision.event.type,
+        }),
+      );
     }
+    await Promise.all(sends);
 
     return NextResponse.json({ success: true, eventId: created.id });
   } catch (error) {

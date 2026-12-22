@@ -2298,6 +2298,14 @@ export const sv = {
         publicProfileNone: "Ingen",
         publicProfileHint: "Bolagsprofilen är företagets egen sida (t.ex. /u/foretaget) och tar ingen plats.",
       },
+      visitNotify: {
+        title: "Besöksnotiser",
+        intro: "Välj vem som får en notis i appen när bolagsprofilen och andra profiler utan eget konto får besök. Anställda med eget konto får notiser om sin egen profil som vanligt.",
+        noManaged: "Företaget har inga profiler utan eget konto ännu, så inga notiser skickas härifrån.",
+        noApp: "Har inte aktiverat notiser i appen",
+        empty: "Inga konton att välja ännu.",
+        save: "Spara mottagare",
+      },
       cards: {
         title: "Kort",
         intro: "Kort som beställts till företaget. Tilldela ett kort till en medlem eller ta tillbaka det.",
@@ -2340,6 +2348,7 @@ export const sv = {
       },
       notices: {
         companySaved: "Företagsuppgifterna sparades.",
+        visitNotifySaved: "Mottagarna av besöksnotiser sparades.",
         brandApplied: {
           one: "Varumärket tillämpades på {count} profil.",
           other: "Varumärket tillämpades på {count} profiler.",

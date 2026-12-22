@@ -134,3 +134,16 @@ describe("engelska notiser (kontots språk)", () => {
     expect(buildAnalyticsNotificationCopy("VIEW", "nfc").title).toBe("Profilvisning");
   });
 });
+
+describe("buildAnalyticsNotificationCopy för någon annans profil", () => {
+  it("sätter profilnamnet i titeln och skriver om 'din'", () => {
+    expect(buildAnalyticsNotificationCopy("VIEW", "nfc", "sv", "JJ Bygg")).toEqual({
+      title: "JJ Bygg · Profilvisning",
+      body: "Någon har öppnat profilen via NFC-kortet.",
+    });
+    expect(buildAnalyticsNotificationCopy("CLICK", "vcard", "en", "JJ Bygg")).toEqual({
+      title: "JJ Bygg · Contact saved",
+      body: "Someone saved the business card.",
+    });
+  });
+});
