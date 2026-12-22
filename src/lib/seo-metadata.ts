@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getI18n } from "@/i18n/server";
+import type { Guide } from "@/lib/guides/content";
 import { APP_STORE_ID, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 type PageKey =
@@ -35,8 +36,57 @@ type Options = {
  */
 export function pageMetadata({ key, path, smartBanner = false, index = true }: Options): Metadata {
   const { t } = getI18n();
-  const title = t(`seo.${key}.title`);
-  const description = t(`seo.${key}.description`);
+  return buildMetadata({
+    title: t(`seo.${key}.title`),
+    description: t(`seo.${key}.description`),
+    path,
+    smartBanner,
+    index,
+  });
+}
+
+/**
+ * Metadata för en guidesida. Texten kommer från src/lib/guides/content.ts
+ * (bara svenska) i stället för i18n-trädet; i övrigt samma regler som ovan.
+ * Ett eget openGraph-block ersätter rotlayoutens helt, så bild, sajtnamn och
+ * språk måste anges här för att komma med.
+ */
+export function guideMetadata(guide: Guide): Metadata {
+  const metadata = buildMetadata({
+    title: guide.title,
+    description: guide.description,
+    path: guide.path,
+    smartBanner: true,
+    index: true,
+  });
+
+  return {
+    ...metadata,
+    openGraph: {
+      ...metadata.openGraph,
+      type: "article",
+      siteName: SITE_NAME,
+      locale: "sv_SE",
+      images: [{ url: "/avyra_transparent_v2.jpg", width: 1200, height: 630, alt: SITE_NAME }],
+      publishedTime: guide.datePublished,
+      modifiedTime: guide.dateModified,
+    },
+  };
+}
+
+function buildMetadata({
+  title,
+  description,
+  path,
+  smartBanner,
+  index,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  smartBanner: boolean;
+  index: boolean;
+}): Metadata {
   const url = `${SITE_URL}${path}`;
 
   // Rotlayoutens title.template gäller bara UNDERLIGGANDE segment — app/page.tsx

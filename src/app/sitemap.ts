@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { ALL_GUIDES } from "@/lib/guides/content";
 import { PUBLIC_ROUTES, SITE_URL } from "@/lib/seo";
 
 /**
@@ -11,7 +12,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date();
   return PUBLIC_ROUTES.map(({ path, priority, changeFrequency }) => ({
     url: `${SITE_URL}${path}`,
-    lastModified,
+    // Guiderna har ett riktigt ändringsdatum, samma som syns på sidan.
+    lastModified: ALL_GUIDES.find((guide) => guide.path === path)?.dateModified ?? lastModified,
     changeFrequency,
     priority,
   }));
