@@ -23,6 +23,7 @@ import {
   inviteMembersAction,
   inviteTakeoverAction,
   joinAsMemberAction,
+  leaveAsMemberAction,
   resendInviteAction,
   revokeCardAction,
   suspendManagedProfileAction,
@@ -172,7 +173,22 @@ function MembersTab({ data, actorId, isPlatformAdmin, t }: { data: OrgDashboardD
           </div>
         )}
 
-        {!data.actorIsMember && (
+        {!data.actorIsMember && data.actorOtherOrgName && (
+          <p data-testid="org-member-elsewhere" className="rounded-2xl border border-white/10 bg-slate-950/40 p-3 text-sm text-nordic-highlight">
+            {t("org.dashboard.members.memberElsewhere", { org: data.actorOtherOrgName })}
+          </p>
+        )}
+
+        {data.actorIsMember && data.actorRole && (
+          <form action={leaveAsMemberAction.bind(null, orgId)} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-slate-950/40 p-3 text-sm text-nordic-highlight sm:flex-row sm:items-center sm:justify-between">
+            <span>{t("org.dashboard.members.isMember")}</span>
+            <button type="submit" data-testid="org-leave-member" className={smallButton}>
+              {t("org.dashboard.members.leaveSelf")}
+            </button>
+          </form>
+        )}
+
+        {!data.actorIsMember && !data.actorOtherOrgName && (
           <form action={joinAsMemberAction.bind(null, orgId)} className="flex flex-col gap-2 rounded-2xl border border-white/10 bg-slate-950/40 p-3 text-sm text-nordic-highlight sm:flex-row sm:items-center sm:justify-between">
             <span>{t("org.dashboard.members.notMember")}</span>
             <button type="submit" className={smallButton}>

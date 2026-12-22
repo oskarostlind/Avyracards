@@ -12,7 +12,7 @@ import { isOrgPremium } from "@/lib/org/premium";
 import { NoFreeSeatsError } from "@/lib/org/seats";
 import { parseInviteEmails } from "@/lib/org/invite-token";
 import { AlreadyInOtherOrgError, addExistingMember, propagateOrgBrand } from "@/lib/org/members";
-import { OffboardingError, detachMember, handOverManagedProfile, suspendManagedProfile } from "@/lib/org/offboarding";
+import { OffboardingError, detachMember, handOverManagedProfile, leaveMembership, suspendManagedProfile } from "@/lib/org/offboarding";
 import { OrgCardError, assignOrgCard, revokeOrgCard } from "@/lib/org/cards";
 import { InvalidUsernameError, UsernameTakenError, createManagedProfile } from "@/lib/org/managed";
 import { InviteEmailTakenError, createInvites, createTakeoverInvite, resendInvite, revokeInvite } from "@/lib/org/invites";
@@ -218,6 +218,20 @@ export async function joinAsMemberAction(orgId: string) {
   } catch (error) {
     if (error instanceof NoFreeSeatsError) outcome = { error: "noSeats" };
     else if (error instanceof AlreadyInOtherOrgError) outcome = { error: "otherOrg" };
+    else throw error;
+  }
+  back(orgId, "members", outcome);
+}
+
+/** Ägaren eller admin lämnar medlemskapet men behåller sin roll. */
+export async function leaveAsMemberAction(orgId: string) {
+  const actor = await requireOrg(orgId);
+  let outcome: Outcome;
+  try {
+    await leaveMembership(orgId, actor.id);
+    outcome = { notice: "left" };
+  } catch (error) {
+    if (error instanceof OffboardingError) outcome = { error: error.code };
     else throw error;
   }
   back(orgId, "members", outcome);

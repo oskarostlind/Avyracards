@@ -62,6 +62,8 @@ export type OrgDashboardData = {
   /** Aktörens roll i orgen (null = plattformsadmin utan roll). */
   actorRole: OrgRole | null;
   actorIsMember: boolean;
+  /** Namnet på ett annat företag som aktören redan är medlem i (då kan hen inte gå med här). */
+  actorOtherOrgName: string | null;
 };
 
 export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<OrgDashboardData | null> {
@@ -114,6 +116,15 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
   const roleByUser = new Map(org.roles.map((r) => [r.user.id, r.role]));
   const usernameById = new Map(org.members.map((m) => [m.id, m.username]));
   const used = await countUsedSeats(org.id, org.publicProfileUserId);
+  const actorIsMember = org.members.some((m) => m.id === actor.id);
+  const actorOtherOrgName = actorIsMember
+    ? null
+    : (
+        await prisma.user.findUnique({
+          where: { id: actor.id },
+          select: { organization: { select: { name: true } } },
+        })
+      )?.organization?.name ?? null;
 
   return {
     org: {
@@ -160,7 +171,8 @@ export async function getOrgDashboardData(orgId: string, actor: Actor): Promise<
       expiresAt: i.expiresAt,
     })),
     actorRole: roleByUser.get(actor.id) ?? null,
-    actorIsMember: org.members.some((m) => m.id === actor.id),
+    actorIsMember,
+    actorOtherOrgName,
   };
 }
 
