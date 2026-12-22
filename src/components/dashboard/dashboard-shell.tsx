@@ -12,6 +12,7 @@ import {
   Eye,
   Power,
   Mail,
+  AtSign,
   ExternalLink,
   RefreshCw,
   AppWindow,
@@ -44,6 +45,8 @@ type DashboardShellProps = {
     // Nytt Apple-konto med auto-genererat username (email-prefix/relay-alias)
     // som ännu inte har gått igenom onboardingens username-steg.
     needsUsernameSetup?: boolean;
+    // Användarnamnet är ett obegripligt prefix ur en Apple relay-adress.
+    hasRelayUsername?: boolean;
   };
   prices: { standard: string; bundle: string };
   /** Företagskonton: vem som redigerar och vad orgen låst (se src/lib/org). */
@@ -282,6 +285,30 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
       {/* Kom igång — följer läget man redigerar, precis som flikarna nedanför. */}
       <GettingStartedCard userId={user.id} user={gettingStartedUser} mode={viewMode} onSelectTab={jumpToTab} />
 
+      {/* Äldre Apple-konton med slumpat namn: uppmana, byt aldrig åt dem (delade länkar slutar
+          fungera). Nya konton väljer namn i onboardingen i stället. */}
+      {!onBehalf && user.hasRelayUsername && user.hasSeenOnboarding && (
+        <div className="flex flex-col items-start justify-between gap-3 rounded-3xl border border-amber-400/25 bg-amber-950/25 p-4 animate-in fade-in slide-in-from-top-2 sm:flex-row sm:items-center sm:p-5">
+          <div className="flex min-w-0 gap-3">
+            <div className="h-fit rounded-xl bg-amber-400/15 p-2.5">
+              <AtSign className="text-amber-300" size={22} />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sm font-bold text-nordic-secondary sm:text-base">{t("dashboard.usernameBanner.title")}</h3>
+              <p className="mt-1 text-[13px] leading-relaxed text-nordic-highlight sm:text-sm">
+                {t("dashboard.usernameBanner.body", { username: user.username })}
+              </p>
+            </div>
+          </div>
+          <NextLink
+            href="/profile/settings#username"
+            className="flex min-h-[44px] w-full shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-nordic-secondary px-4 text-sm font-bold text-nordic-primary transition-colors hover:bg-nordic-support sm:w-auto"
+          >
+            {t("dashboard.usernameBanner.action")}
+          </NextLink>
+        </div>
+      )}
+
       {/* Upsell (visas bara om kort saknas) */}
       {!onBehalf && !user.hasOrderedCard && <OrderCardWidget isPremium={user.isPremium} prices={prices} />}
 
@@ -409,6 +436,7 @@ function DashboardShellInner({ user, prices, org }: DashboardShellProps) {
           isPremium: user.isPremium,
           hasSeenOnboarding: user.hasSeenOnboarding,
           needsUsernameSetup: user.needsUsernameSetup ?? false,
+          hasRelayUsername: user.hasRelayUsername ?? false,
           // Skickades inte med tidigare -> "kortet är på väg"-grenen kunde aldrig visas.
           hasOrderedCard: user.hasOrderedCard ?? false,
           profileMode: activeMode,

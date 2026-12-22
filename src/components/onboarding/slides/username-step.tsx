@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useT } from "@/i18n/client";
 
-// Samma regler som slugifyUsername i src/lib/apple-user.ts och
+// Samma regler som slugifyUsername i src/lib/username.ts och
 // registrerings-/kontoflödena: gemener, siffror, understreck, 3-20 tecken.
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 
@@ -18,7 +18,8 @@ function normalize(value: string): string {
 interface UsernameStepContentProps {
   initialUsername: string;
   onSaved: (username: string) => void;
-  onSkip: () => void;
+  /** Utelämnas när ett val krävs (tomt förifyllt namn) — då finns ingen "Hoppa över". */
+  onSkip?: () => void;
 }
 
 type CheckState = "idle" | "checking" | "available" | "taken" | "invalid";
@@ -181,14 +182,16 @@ export function UsernameStepContent({
         >
           {submitting ? <Loader2 className="animate-spin" size={18} /> : t("onboarding.username.continue")}
         </button>
-        <button
-          type="button"
-          onClick={onSkip}
-          disabled={submitting}
-          className="w-full py-2 text-sm text-slate-500 hover:text-white font-medium transition-colors"
-        >
-          {t("onboarding.username.skip")}
-        </button>
+        {onSkip && (
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={submitting}
+            className="w-full py-2 text-sm text-slate-500 hover:text-white font-medium transition-colors"
+          >
+            {t("onboarding.username.skip")}
+          </button>
+        )}
       </div>
     </div>
   );

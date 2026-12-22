@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 
 // Live-tillgänglighetskoll för användarnamn, t.ex. i onboardingens
-// username-steg för nya Apple-konton. Samma regler som i apple-user.ts
+// username-steg för nya Apple-konton. Samma regler som i src/lib/username.ts
 // (slugifyUsername) och register/account-flödena: a-z, 0-9, _, 3-20 tecken.
 const USERNAME_PATTERN = /^[a-z0-9_]{3,20}$/;
 

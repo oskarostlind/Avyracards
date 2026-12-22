@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { isRelayGeneratedUsername } from "@/lib/username";
 
 /**
  * Fälten dashboarden (DashboardShell och dess barn) faktiskt använder.
@@ -63,14 +64,15 @@ export type DashboardUser = Prisma.UserGetPayload<{ select: typeof DASHBOARD_USE
 export async function getDashboardUser(
   userId: string,
   opts: { onBehalf?: boolean } = {},
-): Promise<{ user: DashboardUser | null; hasOrderedCard: boolean; needsUsernameSetup: boolean }> {
+): Promise<{ user: DashboardUser | null; hasOrderedCard: boolean; needsUsernameSetup: boolean; hasRelayUsername: boolean }> {
   const [row, hasOrderedCardOrder] = await Promise.all([
     prisma.user.findUnique({
       where: { id: userId },
       select: {
         ...DASHBOARD_USER_SELECT,
-        // Bara för att räkna ut needsUsernameSetup — lämnar aldrig servern.
+        // Bara för att räkna ut needsUsernameSetup/hasRelayUsername — lämnar aldrig servern.
         appleId: true,
+        appleEmail: true,
         passwordHash: true,
       },
     }),
@@ -86,24 +88,27 @@ export async function getDashboardUser(
         }),
   ]);
 
-  if (!row) return { user: null, hasOrderedCard: false, needsUsernameSetup: false };
+  if (!row) return { user: null, hasOrderedCard: false, needsUsernameSetup: false, hasRelayUsername: false };
 
-  const { appleId, passwordHash, ...user } = row;
+  const { appleId, appleEmail, passwordHash, ...user } = row;
 
   // Apple-konton skapas med ett automatiskt genererat användarnamn (baserat på
-  // e-post-prefixet, som med Apples "Dölj min e-post" blir ett obegripligt
-  // relay-alias). Sådana konton saknar alltid ett lösenord (se
+  // Apple-namnet, annars e-post-prefixet — se src/lib/username.ts). Sådana konton saknar alltid ett lösenord (se
   // createUserFromApple i apple-user.ts) — vanlig registrering och
   // Apple-länkning till ett befintligt konto sätter alltid passwordHash.
   const needsUsernameSetup = !opts.onBehalf && Boolean(appleId) && !passwordHash && !user.hasSeenOnboarding;
+
+  // Användarnamnet är prefixet ur en "Dölj min e-post"-adress, t.ex. "mtjv55zbbz".
+  const hasRelayUsername = isRelayGeneratedUsername(user.username, appleEmail);
 
   if (opts.onBehalf) {
     return {
       user: { ...user, email: "", emailVerified: null },
       hasOrderedCard: false,
       needsUsernameSetup: false,
+      hasRelayUsername: false,
     };
   }
 
-  return { user, hasOrderedCard: !!hasOrderedCardOrder, needsUsernameSetup };
+  return { user, hasOrderedCard: !!hasOrderedCardOrder, needsUsernameSetup, hasRelayUsername };
 }
