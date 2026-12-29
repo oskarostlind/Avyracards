@@ -119,6 +119,11 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                <Link href="/basta-digitala-visitkort" className="hover:text-nordic-accent">
+                  {t("footer.guideBestCards")}
+                </Link>
+              </li>
+              <li>
                 <Link href="/guide/nfc-eller-qr-kod" className="hover:text-nordic-accent">
                   {t("footer.guideNfcOrQr")}
                 </Link>

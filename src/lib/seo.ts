@@ -56,6 +56,7 @@ export const PUBLIC_ROUTES: { path: string; priority: number; changeFrequency: "
   { path: "/get-started", priority: 0.8, changeFrequency: "monthly" },
   { path: "/order", priority: 0.7, changeFrequency: "monthly" },
   { path: "/apple-wallet-visitkort", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/basta-digitala-visitkort", priority: 0.7, changeFrequency: "monthly" },
   { path: "/guide/nfc-eller-qr-kod", priority: 0.6, changeFrequency: "monthly" },
   { path: "/guide/visitkorten-ar-slut", priority: 0.6, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.4, changeFrequency: "yearly" },

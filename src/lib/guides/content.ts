@@ -7,8 +7,9 @@
  * Regler (se obsidian/10 SEO & organisk tillväxt.md, avsnitt 4):
  *  - 600–900 ord per sida, svaret först, egen text på varje sida.
  *  - Titeln 41–47 tecken; rotlayouten lägger på " | AvyraCards".
- *  - Produktfakta ska gå att belägga i koden. Skriv inga priser här: de ligger
- *    i databasen — länka till /order.
+ *  - Produktfakta ska gå att belägga i koden. Skriv inga egna priser här: de
+ *    ligger i databasen — länka till /order eller /get-started. Andras priser
+ *    kräver källa och kontrolldatum (`sources`).
  *  - Ändra `dateModified` när texten faktiskt ändras, inte annars.
  *
  * I stycken, listor och steg blir `[text](/sökväg)` en intern länk.
@@ -44,6 +45,13 @@ export type Guide = {
   answer: string;
   sections: GuideSection[];
   faq: { question: string; answer: string }[];
+  /** Externa källor för uppgifter om andra tjänster, med dagen de kontrollerades. */
+  sources?: { checkedAt: string; links: { label: string; url: string }[] };
+  /**
+   * Visas inte under "Läs också" på de andra guiderna. Används när de guiderna
+   * inte ska ändras just nu (28 dagars mätning, se SEO-agentens playbook).
+   */
+  omitFromRelated?: boolean;
   datePublished: string;
   dateModified: string;
 };
@@ -341,10 +349,125 @@ const OUT_OF_CARDS_GUIDE: Guide = {
   dateModified: "2026-12-21",
 };
 
-/** Guiderna under /guide/[slug]. Apple Wallet-sidan har en egen toppnivårutt. */
+/**
+ * Uppgifterna om andra tjänster är lästa på deras egna prissidor den dag som
+ * står i `sources.checkedAt`. Ändras en rad: öppna källan igen och uppdatera
+ * både `checkedAt` och `dateModified`.
+ */
+export const BEST_CARDS_GUIDE: Guide = {
+  path: "/basta-digitala-visitkort",
+  title: "Bästa digitala visitkortet: 7 tjänster 2026",
+  description:
+    "Vilket digitalt visitkort är bäst? Sju tjänster jämförda på pris, gratisnivå och Apple och Google Wallet, med källor och datum.",
+  h1: "Bästa digitala visitkortet: 7 tjänster jämförda",
+  shortTitle: "Bästa digitala visitkortet",
+  answer:
+    "Det beror på vad du behöver. Vill du ha ett svenskt visitkort där Apple Wallet, Google Wallet och Spara kontakt ingår gratis passar AvyraCards. Behöver du skanna andras visitkort är HiHello eller Blinq bättre val. Vill du ha hjälp att lägga upp korten åt ett helt team kan du titta på Digicard. Vi som skriver står bakom AvyraCards.",
+  sections: [
+    {
+      heading: "Vad kostar digitala visitkort?",
+      paragraphs: [
+        "Fem av de sju tjänsterna har en gratisnivå utan slutdatum. Digicard har en gratis provperiod, och hos Share My Card köper du kortet från start. Priserna gäller en person och står i den valuta som tjänsten själv anger.",
+      ],
+      table: {
+        caption: "Sju digitala visitkort jämförda på gratisnivå, Wallet och pris",
+        columns: ["", "Gratisnivå", "Apple och Google Wallet", "Betald nivå"],
+        rows: [
+          ["AvyraCards", "Ja, utan slutdatum", "Ingår gratis", "Premium och NFC-kort är tillval"],
+          ["Digicard", "Nej, 30 dagars provperiod", "Ingår i Pro, 499 kr/år", "Basic 299 kr/år, Pro 499 kr/år"],
+          ["Share My Card", "Nej, kortet köps", "Ingår i kortet", "Från 599 kr exkl. moms, första årets Premium+ ingår"],
+          ["HiHello", "Ja, 2 kort", "Ingår gratis", "8 USD/mån, eller 72 USD/år"],
+          ["Blinq", "Ja, 2 kort", "Ingår gratis", "Från 9,99 USD/mån"],
+          ["Wave Connect", "Ja, 1 kort", "Ingår gratis", "7 USD/mån vid årsbetalning"],
+          ["Spreadly", "Ja, 1 kort", "Ingår gratis", "7,20 USD/mån, eller 6 USD/mån vid årsbetalning"],
+        ],
+      },
+      after: ["Våra egna priser för Premium och startpaketet med NFC-kort ser du under [Kom igång](/get-started)."],
+    },
+    {
+      heading: "Vad ska ingå i ett gratis visitkort?",
+      paragraphs: [
+        "Ett digitalt visitkort gör nytta först när den andra har sparat dig. Kontrollera därför tre saker innan du väljer:",
+      ],
+      bullets: [
+        "Spara kontakt. Mottagaren ska få in namn, telefon och mejl i telefonboken med en knapp.",
+        "Wallet. Med kortet i Apple Wallet eller Google Wallet slipper du leta upp en app eller logga in mitt i ett samtal.",
+        "Slutdatum. En provperiod är inte samma sak som en gratisnivå. Ta reda på vad som händer med din länk när perioden är slut.",
+      ],
+      after: [
+        "Här skiljer sig tjänsterna åt. Hos Digicard ingår Spara kontakt och Wallet i Pro för 499 kr per år, men inte i Basic för 299 kr. Hos AvyraCards ingår båda i gratiskontot. Det gör de även hos Spreadly, som har sidor på svenska men priser i dollar.",
+      ],
+    },
+    {
+      heading: "Vad får du gratis hos AvyraCards?",
+      paragraphs: [
+        "Du får en profil med egen länk, QR-kod, obegränsat antal länkar, knappen Spara kontakt och pass till Apple Wallet och Google Wallet. Samma konto har ett Social-läge och ett Business-läge, och du väljer vilket som visas. Du behöver inte lämna några kortuppgifter.",
+        "Det som kostar är Premium och det fysiska [NFC-kortet](/order). Premium ger fler teman och typsnitt, mer statistik och möjlighet att ta bort vår logga från profilen. På gratisnivån syns loggan alltså längst ned.",
+      ],
+    },
+    {
+      heading: "Vilket digitalt visitkort passar dig?",
+      bullets: [
+        "Du vill testa utan att betala: AvyraCards, HiHello, Blinq, Wave Connect eller Spreadly.",
+        "Du vill ha allt på svenska och ett kort som även fungerar som länksida: AvyraCards.",
+        "Du samlar in många visitkort från andra: HiHello eller Blinq, som båda har en skanner på gratisnivån.",
+        "Du vill ha ett fysiskt kort i trä: Share My Card. Våra egna kort finns i plast och metall.",
+        "Du vill att någon annan lägger upp korten åt teamet: Digicard Business Pro, 4 990 kr per år för 12 kort.",
+      ],
+      after: [
+        "Osäker på om du behöver ett fysiskt kort? Läs om [NFC eller QR-kod](/guide/nfc-eller-qr-kod). Vill du se hur passet fungerar i telefonen finns en guide till [visitkort i Apple Wallet](/apple-wallet-visitkort).",
+      ],
+    },
+    {
+      heading: "Så har vi jämfört",
+      paragraphs: [
+        "Vi har läst tjänsternas egna prissidor och tagit med det som står där. Vi har inte testat de andra tjänsterna i vardagen, så vi sätter inga betyg. Priser ändras, så kontrollera alltid på tjänstens egen sida innan du köper.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Finns det digitala visitkort som är helt gratis?",
+      answer:
+        "Ja. AvyraCards, HiHello, Blinq, Wave Connect och Spreadly har gratisnivåer utan slutdatum. Vad som ingår skiljer sig, så jämför antal kort, Wallet och design.",
+    },
+    {
+      question: "Behöver mottagaren samma app som jag?",
+      answer:
+        "Inte med AvyraCards. Din profil öppnas i mottagarens vanliga webbläsare, både från QR-koden, länken och NFC-kortet.",
+    },
+    {
+      question: "Kan jag byta tjänst senare?",
+      answer:
+        "Ja, men länken och QR-koden hör till tjänsten du lämnar. Har du tryckt koden på något behöver du trycka om den. Prova därför gratis innan du trycker något.",
+    },
+    {
+      question: "Behöver jag ett fysiskt NFC-kort?",
+      answer:
+        "Nej. QR-koden i telefonen räcker för att dela. Ett NFC-kort är smidigt om du ofta träffar nya kontakter på plats.",
+    },
+  ],
+  sources: {
+    checkedAt: "2026-12-29",
+    links: [
+      { label: "Digicard", url: "https://www.digicard.se/" },
+      { label: "Share My Card", url: "https://sharemycard.se/shop/" },
+      { label: "HiHello", url: "https://www.hihello.com/pricing" },
+      { label: "Blinq", url: "https://blinq.me/pricing" },
+      { label: "Wave Connect", url: "https://wavecnct.com/pricing" },
+      { label: "Spreadly", url: "https://spreadly.app/sv/digitalt-visitkort/priser" },
+    ],
+  },
+  // Ta bort efter 2027-01-19, när de tre första guiderna är avlästa.
+  omitFromRelated: true,
+  datePublished: "2026-12-29",
+  dateModified: "2026-12-29",
+};
+
+/** Guiderna under /guide/[slug]. Apple Wallet-sidan och jämförelsen har egna toppnivårutter. */
 export const GUIDES_BY_SLUG: Record<string, Guide> = {
   "nfc-eller-qr-kod": NFC_OR_QR_GUIDE,
   "visitkorten-ar-slut": OUT_OF_CARDS_GUIDE,
 };
 
-export const ALL_GUIDES: Guide[] = [APPLE_WALLET_GUIDE, ...Object.values(GUIDES_BY_SLUG)];
+export const ALL_GUIDES: Guide[] = [APPLE_WALLET_GUIDE, BEST_CARDS_GUIDE, ...Object.values(GUIDES_BY_SLUG)];

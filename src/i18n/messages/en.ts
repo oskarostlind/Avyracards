@@ -84,6 +84,7 @@ export const en: Messages = {
     guideAppleWallet: "Visitkort i Apple Wallet",
     guideNfcOrQr: "NFC eller QR-kod?",
     guideOutOfCards: "När visitkorten är slut",
+    guideBestCards: "Bästa digitala visitkortet",
     legal: "Legal",
     reportContent: "Report content",
     terms: "Terms of service",
