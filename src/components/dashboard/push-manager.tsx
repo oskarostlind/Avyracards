@@ -6,19 +6,10 @@ import { FCM } from "@capacitor-community/fcm";
 import { Bell, X } from "lucide-react";
 import { useIsApp } from "@/hooks/useIsApp";
 import { logIosNativeRuntime } from "@/lib/ios-native-runtime-debug";
+import { reclaimPushOnResume, sendTokenToBackend, withTimeout } from "@/lib/push-client";
 import { useT } from "@/i18n/client";
 
-async function sendTokenToBackend(token: string): Promise<void> {
-  const res = await fetch("/api/user/push-token", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token }),
-    credentials: "include",
-  });
-  if (!res.ok) {
-    throw new Error(`push-token API responded with ${res.status}`);
-  }
-}
+const REGISTRATION_WAIT_MS = 5000;
 
 export function PushManager() {
   const t = useT();
@@ -151,7 +142,18 @@ export function PushManager() {
         }
 
         try {
-          await registrationPromise;
+          // iOS-byggen till och med 2.0.2 saknar AppDelegate-metoderna som
+          // skickar "registration", så händelsen kommer aldrig på iPhone och
+          // token sparades inte. Firebase får APNs-token ändå (swizzling), så
+          // vi väntar en stund och hämtar sedan FCM-token oavsett.
+          const registered = await withTimeout(registrationPromise, REGISTRATION_WAIT_MS);
+          if (!registered) {
+            logIosNativeRuntime({
+              scope: "PUSH",
+              location: "push-manager.tsx:registration",
+              message: "No registration event, trying FCM token anyway",
+            });
+          }
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           logIosNativeRuntime({
@@ -191,6 +193,7 @@ export function PushManager() {
         }
 
         try {
+          reclaimPushOnResume(fcmToken);
           await sendTokenToBackend(fcmToken);
           logIosNativeRuntime({
             scope: "PUSH",
