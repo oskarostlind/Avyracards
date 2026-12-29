@@ -82,6 +82,7 @@ export const sv = {
     guideAppleWallet: "Visitkort i Apple Wallet",
     guideNfcOrQr: "NFC eller QR-kod?",
     guideOutOfCards: "När visitkorten är slut",
+    guideBestCards: "Bästa digitala visitkortet",
     legal: "Juridik",
     reportContent: "Rapportera innehåll",
     terms: "Användarvillkor",

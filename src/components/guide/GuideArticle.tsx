@@ -72,8 +72,8 @@ const H2 = "text-2xl font-extrabold leading-tight tracking-[-0.02em] text-nordic
  * FAQ:n ska finnas i serverns HTML. `lang="sv"` sätts här eftersom guiderna är
  * på svenska även när resten av sajten visas på engelska.
  */
-export function GuideArticle({ guide }: { guide: Guide }) {
-  const related = ALL_GUIDES.filter((other) => other.path !== guide.path);
+export function GuideArticle({ guide, example }: { guide: Guide; /** Visas direkt efter svaret. */ example?: ReactNode }) {
+  const related = ALL_GUIDES.filter((other) => other.path !== guide.path && !other.omitFromRelated);
 
   return (
     <div lang="sv" className="bg-nordic-primary text-nordic-secondary selection:bg-nordic-accent/30">
@@ -106,6 +106,8 @@ export function GuideArticle({ guide }: { guide: Guide }) {
           </p>
           <p className="text-lg leading-relaxed text-slate-200 md:text-xl">{guide.answer}</p>
         </header>
+
+        {example}
 
         <div className="mt-12 flex flex-col gap-12">
           {guide.sections.map((section) => (
@@ -142,6 +144,30 @@ export function GuideArticle({ guide }: { guide: Guide }) {
               ))}
             </dl>
           </section>
+
+          {guide.sources && (
+            <section className="flex flex-col gap-3 text-[15px] leading-relaxed text-slate-400">
+              <h2 className="text-xl font-extrabold tracking-[-0.02em] text-nordic-secondary">Källor</h2>
+              <p>
+                Prissidor, kontrollerade{" "}
+                <time dateTime={guide.sources.checkedAt}>{formatDate(guide.sources.checkedAt)}</time>:
+              </p>
+              <ul className="flex flex-wrap gap-x-5">
+                {guide.sources.links.map(({ label, url }) => (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener nofollow"
+                      className="inline-flex min-h-[44px] items-center underline underline-offset-4 hover:text-nordic-accent"
+                    >
+                      {label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <div className="mt-14 flex flex-col items-start gap-5 rounded-3xl border border-white/10 bg-white/[0.04] p-7">
