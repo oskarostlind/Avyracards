@@ -12,6 +12,7 @@ import { AppStoreLink } from "@/components/app-store-link";
 import { LandingSequence } from "@/components/landing/landing-sequence";
 import { FoundersSection } from "@/components/landing/founders-section";
 import { ThemeGallery } from "@/components/landing/theme-gallery";
+import { GUIDE_LINKS } from "@/lib/guides/links";
 import { GALLERY_THEMES, TEMPLATE_COUNTS } from "@/data/landing-demo";
 import "@/styles/landing.css";
 import { CtaBlock, Eyebrow, FinalCta, HeroBadge, HeroGlow, PrimaryCta, SecondaryCta, SectionTitle, TrustRow } from "@/components/landing/ui";
@@ -189,6 +190,24 @@ export function HomeView() {
             <FaqItem question={t("home.faq5Q")} answer={t("home.faq5A")} />
           </div>
         </section>
+
+        {/* --------------------------------------------------------- GUIDER */}
+        {/* Guiderna är på svenska även när sajten visas på engelska. Länkarna
+            behövs här: Google hittade inte guiderna via sidfoten (2026-12-29). */}
+        <nav aria-labelledby="guider" className="max-w-3xl pb-20 lg:pb-28">
+          <h2 id="guider" className="text-2xl font-extrabold tracking-[-0.02em] md:text-3xl">
+            {t("footer.guides")}
+          </h2>
+          <ul lang="sv" className="mt-4 grid gap-x-8 sm:grid-cols-2">
+            {GUIDE_LINKS.map(({ href, labelKey }) => (
+              <li key={href}>
+                <Link href={href} className="inline-flex min-h-[44px] items-center font-semibold text-nordic-accent hover:text-nordic-accent/80">
+                  {t(labelKey)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
 
         {/* ------------------------------------------------------ SLUT-CTA */}
         <FinalCta title={`${t("home.finalTitle1")} ${t("home.finalTitle2")}`} body={t("home.finalBody")} href="/get-started" label={t("home.ctaCreate")}>

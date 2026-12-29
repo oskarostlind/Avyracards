@@ -79,7 +79,9 @@ Smart App Banner (`apple-itunes-app`) visas i Safari på `/`, `/social`, `/busin
 Gjord av en research-subagent som läste faktiska sökresultat. Ordningen är en uppskattning (amerikanskt index), volymer är bedömningar — verifiera de viktigaste i inkognito på google.se innan skrivandet.
 
 ### Låst — satsa inte de första 12 månaderna
-"digitalt visitkort", "digitala visitkort gratis", "digitalt visitkort företag", "skapa digitalt visitkort", "vad är ett digitalt visitkort", "visitkort med qr-kod" (tryckavsikt: Vistaprint/Adobe), "elektroniskt visitkort" (Outlook-hjälp), "länk i bio" (GoDaddy/Ecwid). Ägs av Digicard.se, Share My Card, Vistaprint, Microsoft eller globala QR-sajter.
+"digitalt visitkort", "digitalt visitkort företag", "skapa digitalt visitkort", "vad är ett digitalt visitkort", "visitkort med qr-kod" (tryckavsikt: Vistaprint/Adobe), "elektroniskt visitkort" (Outlook-hjälp), "länk i bio" (GoDaddy/Ecwid). Ägs av Digicard.se, Share My Card, Vistaprint, Microsoft eller globala QR-sajter.
+
+**Upplåst 2026-12-29 (Oskar):** "gratis digitalt visitkort" / "digitala visitkort gratis" → `/gratis-digitalt-visitkort`. På google.se ligger även små sajter på första sidan, och Digicard har bara en provperiod medan vår gratisnivå saknar slutdatum.
 
 ### De 15 bästa fönstren (rangordnade enligt playbooken)
 
