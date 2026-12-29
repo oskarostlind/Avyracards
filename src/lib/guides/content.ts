@@ -14,7 +14,8 @@
  *
  * I stycken, listor och steg blir `[text](/sökväg)` en intern länk.
  *
- * Ny guide: lägg till den här, i PUBLIC_ROUTES (src/lib/seo.ts) och i sidfoten.
+ * Ny guide: lägg till den här, i PUBLIC_ROUTES (src/lib/seo.ts) och i GUIDE_LINKS
+ * (src/lib/guides/links.ts, visas i sidfoten och på startsidan).
  */
 
 export type GuideTable = {
@@ -464,10 +465,108 @@ export const BEST_CARDS_GUIDE: Guide = {
   dateModified: "2026-12-29",
 };
 
-/** Guiderna under /guide/[slug]. Apple Wallet-sidan och jämförelsen har egna toppnivårutter. */
+export const FREE_CARD_GUIDE: Guide = {
+  path: "/gratis-digitalt-visitkort",
+  title: "Gratis digitalt visitkort: skapa ditt idag",
+  description:
+    "Skapa ett digitalt visitkort gratis, utan provperiod och kortuppgifter. Se riktiga exempel, vad som ingår och vad som faktiskt kostar.",
+  h1: "Gratis digitalt visitkort",
+  shortTitle: "Gratis digitalt visitkort",
+  answer:
+    "Hos AvyraCards skapar du ett digitalt visitkort gratis på ett par minuter. Du får en egen länk, en QR-kod, knappen Spara kontakt och pass till Apple Wallet och Google Wallet. Det finns ingen provperiod som tar slut, och du lämnar inga kortuppgifter. Den du möter behöver ingen app.",
+  sections: [
+    {
+      heading: "Vad ingår i ett gratis visitkort?",
+      bullets: [
+        "En profil med egen länk: avyracards.se/u/dittnamn.",
+        "En QR-kod som du visar i telefonen eller laddar ner som bild på webben.",
+        "Spara kontakt. Mottagaren får in dina uppgifter i telefonboken med en knapp.",
+        "Pass till [Apple Wallet](/apple-wallet-visitkort) och Google Wallet.",
+        "Obegränsat antal länkar, till exempel till hemsidan, LinkedIn eller Instagram.",
+        "Två lägen på samma konto: Business för jobbet och Social för det privata.",
+      ],
+      after: ["Byter du nummer eller jobb ändrar du på profilen. Länken och QR-koden är desamma så länge du behåller ditt användarnamn."],
+    },
+    {
+      heading: "Vad kostar pengar?",
+      paragraphs: [
+        "Två saker, och du behöver ingen av dem för att dela ditt visitkort. Premium ger fler teman och typsnitt, mer statistik och möjlighet att ta bort vår logga. Det fysiska [NFC-kortet](/order) är ett kort i plast eller metall som öppnar din profil när någon håller telefonen mot det.",
+        "På gratisnivån syns alltså AvyraCards logga längst ned på din profil. Aktuella priser för Premium och kortet står under [Kom igång](/get-started).",
+      ],
+    },
+    {
+      heading: "Hur skapar jag ett digitalt visitkort gratis?",
+      steps: [
+        "[Skapa ett konto](/register) och välj ett användarnamn. Det blir din adress, så ta ett du vill behålla.",
+        "Fyll i namn, telefon och mejl. I Business-läget lägger du också till titel och företag.",
+        "Välj en gratismall och lägg till dina länkar.",
+        "Öppna fliken Dela. Där finns QR-koden, länken och Wallet-passen.",
+        "Skanna koden med en annan telefon och kontrollera att allt stämmer.",
+      ],
+    },
+    {
+      heading: "Gratis på riktigt eller bara en provperiod?",
+      paragraphs: [
+        "Ordet gratis betyder olika saker hos olika tjänster. Ibland är det en nivå du kan stanna på, ibland en provperiod. Så här ser det ut hos tre tjänster med sidor på svenska:",
+      ],
+      table: {
+        caption: "Vad som är gratis hos AvyraCards, Spreadly och Digicard",
+        columns: ["", "Gratis utan slutdatum", "Spara kontakt", "Apple och Google Wallet"],
+        rows: [
+          ["AvyraCards", "Ja", "Ingår gratis", "Ingår gratis"],
+          ["Spreadly", "Ja, 1 kort", "Ingår gratis", "Ingår gratis"],
+          ["Digicard", "Nej, 30 dagars provperiod", "Ingår i Pro, 499 kr/år", "Ingår i Pro, 499 kr/år"],
+        ],
+      },
+      after: [
+        "Vi står själva bakom AvyraCards, så kontrollera gärna uppgifterna i källorna längst ned. Vill du jämföra fler tjänster finns en genomgång av [sju digitala visitkort](/basta-digitala-visitkort).",
+      ],
+    },
+    {
+      heading: "När räcker gratisversionen?",
+      paragraphs: [
+        "För de flesta som vill dela kontaktuppgifter räcker den. Du visar QR-koden på mötet, skickar länken i ett mejl eller öppnar passet i Wallet. Börja där, och se om du saknar något.",
+        "Träffar du nya kontakter varje vecka kan ett fysiskt kort vara smidigt. Då slipper du ta fram telefonen. Läs mer om skillnaden mellan [NFC och QR-kod](/guide/nfc-eller-qr-kod) innan du bestämmer dig.",
+      ],
+    },
+  ],
+  faq: [
+    {
+      question: "Är det digitala visitkortet gratis för alltid?",
+      answer:
+        "Gratisnivån har inget slutdatum och går inte över i en betald prenumeration. Du betalar bara om du själv väljer Premium eller beställer ett fysiskt kort.",
+    },
+    {
+      question: "Behöver jag lämna kortuppgifter?",
+      answer: "Nej. Du skapar kontot utan att lägga in något betalkort.",
+    },
+    {
+      question: "Behöver mottagaren en app eller ett konto?",
+      answer: "Nej. Din profil öppnas i mottagarens vanliga webbläsare, på både iPhone och Android.",
+    },
+    {
+      question: "Kan jag använda visitkortet i mitt företag?",
+      answer:
+        "Ja. Business-läget har plats för titel, företag, ort och länkar till exempelvis bokning, och det ingår i gratiskontot.",
+    },
+  ],
+  sources: {
+    checkedAt: "2026-12-29",
+    links: [
+      { label: "Digicard", url: "https://www.digicard.se/" },
+      { label: "Spreadly", url: "https://spreadly.app/sv/digitalt-visitkort/priser" },
+    ],
+  },
+  // Ta bort efter 2027-01-26, när de fyra äldre guiderna är avlästa.
+  omitFromRelated: true,
+  datePublished: "2026-12-29",
+  dateModified: "2026-12-29",
+};
+
+/** Guiderna under /guide/[slug]. Apple Wallet-sidan, jämförelsen och gratissidan har egna toppnivårutter. */
 export const GUIDES_BY_SLUG: Record<string, Guide> = {
   "nfc-eller-qr-kod": NFC_OR_QR_GUIDE,
   "visitkorten-ar-slut": OUT_OF_CARDS_GUIDE,
 };
 
-export const ALL_GUIDES: Guide[] = [APPLE_WALLET_GUIDE, BEST_CARDS_GUIDE, ...Object.values(GUIDES_BY_SLUG)];
+export const ALL_GUIDES: Guide[] = [APPLE_WALLET_GUIDE, BEST_CARDS_GUIDE, FREE_CARD_GUIDE, ...Object.values(GUIDES_BY_SLUG)];

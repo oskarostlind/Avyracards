@@ -83,6 +83,7 @@ export const sv = {
     guideNfcOrQr: "NFC eller QR-kod?",
     guideOutOfCards: "När visitkorten är slut",
     guideBestCards: "Bästa digitala visitkortet",
+    guideFreeCard: "Gratis digitalt visitkort",
     legal: "Juridik",
     reportContent: "Rapportera innehåll",
     terms: "Användarvillkor",

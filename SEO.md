@@ -14,7 +14,7 @@ Regler och mål för SEO/GEO-agenten på den här sajten. Oskar äger filen. Age
 - **Hur det mäts (`goalMetric`):** users_new (källa saknas i portalen)
 - **Crawlpolicy (`crawlPolicy`):** oppen
 - **Sidor som ska ge människor (`moneyPages`):** /, /register
-- **Viktigaste sökfrågorna:** följ `obsidian/10 SEO & organisk tillväxt.md` (avsnitt 3). Nu: de 15 fönstren där, t.ex. digitalt visitkort iphone / apple wallet, bästa digitala visitkortet, nfc eller qr-kod visitkort, linktree alternativ. Senare (6–12 mån): nfc visitkort. Låst första 12 månaderna – arbeta inte mot: digitalt visitkort (och varianter), visitkort med qr-kod.
+- **Viktigaste sökfrågorna:** följ `obsidian/10 SEO & organisk tillväxt.md` (avsnitt 3). Nu: de 15 fönstren där, t.ex. digitalt visitkort iphone / apple wallet, bästa digitala visitkortet, nfc eller qr-kod visitkort, linktree alternativ, gratis digitalt visitkort (upplåst av Oskar 2026-12-29, sidan /gratis-digitalt-visitkort). Senare (6–12 mån): nfc visitkort. Låst första 12 månaderna – arbeta inte mot: digitalt visitkort (och varianter, utom gratis digitalt visitkort), visitkort med qr-kod.
 - **Viktigaste sidorna:** /, /register
 
 ## Agenten får

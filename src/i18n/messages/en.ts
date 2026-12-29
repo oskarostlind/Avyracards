@@ -85,6 +85,7 @@ export const en: Messages = {
     guideNfcOrQr: "NFC eller QR-kod?",
     guideOutOfCards: "När visitkorten är slut",
     guideBestCards: "Bästa digitala visitkortet",
+    guideFreeCard: "Gratis digitalt visitkort",
     legal: "Legal",
     reportContent: "Report content",
     terms: "Terms of service",

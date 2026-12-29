@@ -1,5 +1,6 @@
 "use client";
 
+import { GUIDE_LINKS } from "@/lib/guides/links";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useIsApp } from "@/hooks/useIsApp";
@@ -113,26 +114,13 @@ export function Footer() {
               {t("footer.guides")}
             </div>
             <ul className="space-y-1 text-xs text-nordic-highlight md:text-sm" lang="sv">
-              <li>
-                <Link href="/apple-wallet-visitkort" className="hover:text-nordic-accent">
-                  {t("footer.guideAppleWallet")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/basta-digitala-visitkort" className="hover:text-nordic-accent">
-                  {t("footer.guideBestCards")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/guide/nfc-eller-qr-kod" className="hover:text-nordic-accent">
-                  {t("footer.guideNfcOrQr")}
-                </Link>
-              </li>
-              <li>
-                <Link href="/guide/visitkorten-ar-slut" className="hover:text-nordic-accent">
-                  {t("footer.guideOutOfCards")}
-                </Link>
-              </li>
+              {GUIDE_LINKS.map(({ href, labelKey }) => (
+                <li key={href}>
+                  <Link href={href} className="hover:text-nordic-accent">
+                    {t(labelKey)}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
